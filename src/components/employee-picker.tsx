@@ -135,7 +135,7 @@ export function EmployeePicker({
           </Command>
         </PopoverContent>
       </Popover>
-      {value ? (
+      {/* {value ? (
         <Button
           type="button"
           variant="ghost"
@@ -145,7 +145,7 @@ export function EmployeePicker({
         >
           <X className="h-4 w-4" />
         </Button>
-      ) : null}
+      ) : null} */}
     </div>
   );
 }

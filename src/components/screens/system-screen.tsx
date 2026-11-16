@@ -87,7 +87,7 @@ export function SystemScreen() {
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
           <form
-            className="flex flex-wrap items-end gap-4"
+            className="flex flex-wrap items-center gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               if (pick) assign.mutate(pick.employeeCode);
@@ -109,7 +109,7 @@ export function SystemScreen() {
                 ]}
               />
             </div>
-            <Button type="submit" disabled={!pick || assign.isPending}>
+            <Button type="submit" className="mt-6" disabled={!pick || assign.isPending}>
               <UserPlus className="h-4 w-4" aria-hidden />
               {t('system.assign')}
             </Button>
