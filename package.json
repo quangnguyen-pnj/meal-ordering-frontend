@@ -2,6 +2,11 @@
   "name": "@meal/web",
   "version": "0.0.0",
   "private": true,
+  "description": "PNJP Meal Ordering System – web (Next.js). The API is the separate meal-ordering-backend repository.",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -9,12 +14,13 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "api:types": "openapi-typescript ../api/openapi.json -o src/lib/openapi.d.ts"
+    "api:types": "openapi-typescript openapi/openapi.json -o src/lib/openapi.d.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@hookform/resolvers": "^3.10.0",
-    "@meal/shared": "workspace:*",
     "@radix-ui/react-alert-dialog": "^1.2.1",
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-dialog": "^1.3.1",
@@ -42,6 +48,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.0",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.0",
@@ -50,11 +57,23 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.0",
     "jsdom": "^26.1.0",
     "openapi-typescript": "7.13.0",
     "postcss": "^8.5.0",
+    "prettier": "^3.6.0",
     "tailwindcss": "^3.4.17",
     "tailwindcss-animate": "^1.0.7",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.46.0",
     "vitest": "^3.2.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "unrs-resolver"
+    ]
   }
 }

@@ -1,8 +1,8 @@
 /**
  * The API's request and response shapes, generated from the Java API's OpenAPI description (J3):
- * apps/api/openapi.json → ./openapi.d.ts. After an API change run `pnpm --filter @meal/api openapi`,
- * then `pnpm --filter @meal/web api:types`. Names here follow the screens; the generated names
- * follow the Java records.
+ * openapi/openapi.json (a copy of the backend repository's openapi.json) → ./openapi.d.ts. After an
+ * API change: `pnpm openapi` in the backend, copy its openapi.json to openapi/openapi.json here, then
+ * `pnpm api:types`. Names here follow the screens; the generated names follow the Java records.
  */
 import type { API_ERROR_CODES } from '@meal/shared';
 import type { components } from './openapi';

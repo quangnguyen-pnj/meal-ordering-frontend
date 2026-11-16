@@ -11,8 +11,11 @@ export default tseslint.config(
       '**/coverage/**',
       '**/next-env.d.ts',
       '**/*.config.js',
-      // Generated from apps/api/openapi.json (pnpm --filter @meal/web api:types).
-      'apps/web/src/lib/openapi.d.ts',
+      // Agent skills (.claude, .kiro), not project code.
+      '.claude/**',
+      '.kiro/**',
+      // Generated from openapi/openapi.json, the backend's API description (pnpm api:types).
+      'src/lib/openapi.d.ts',
     ],
   },
   js.configs.recommended,
@@ -44,23 +47,8 @@ export default tseslint.config(
     },
   },
   {
-    // Nest providers are resolved by constructor parameter types at runtime, so these
-    // imports must stay value imports.
-    files: ['apps/api-legacy/**/*.ts'],
-    rules: {
-      '@typescript-eslint/consistent-type-imports': 'off',
-    },
-  },
-  {
     // The clock itself, tests and seed scripts are the only places allowed to read the wall clock.
-    files: [
-      '**/clock.service.ts',
-      '**/*.spec.ts',
-      '**/*.test.ts',
-      '**/*.test.tsx',
-      'apps/api-legacy/test/**',
-      'apps/api-legacy/prisma/**',
-    ],
+    files: ['**/clock.service.ts', '**/*.spec.ts', '**/*.test.ts', '**/*.test.tsx'],
     rules: { 'no-restricted-syntax': 'off' },
   },
   prettier,

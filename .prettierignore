@@ -4,6 +4,6 @@ dist
 coverage
 pnpm-lock.yaml
 docs/plan.md
-# Generated: the API description and the web types made from it.
-apps/api/openapi.json
-apps/web/src/lib/openapi.d.ts
+# Generated: the API description (copied from the backend) and the web types made from it.
+openapi/openapi.json
+src/lib/openapi.d.ts

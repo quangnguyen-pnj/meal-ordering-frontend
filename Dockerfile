@@ -1,33 +1,28 @@
-# Web image. Build context is the repository root:
-#   docker build -f docker/web.Dockerfile -t meal-web .
+# Web image (Next.js standalone server). Build context is this repository's root:
+#   docker build -t meal-web .
 FROM node:22-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
-WORKDIR /repo
+WORKDIR /app
 
 FROM base AS build
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-COPY packages/shared/package.json packages/shared/
-COPY apps/web/package.json apps/web/
-COPY apps/api/package.json apps/api/
-RUN pnpm install --frozen-lockfile --filter "@meal/web..."
-COPY tsconfig.base.json ./
-COPY packages/shared packages/shared
-COPY apps/web apps/web
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-# Self-contained server traced from the monorepo root (see apps/web/next.config.ts).
+# Self-contained server traced from this repository's root (see next.config.ts).
 ENV NEXT_OUTPUT=standalone
-RUN pnpm --filter @meal/shared build && pnpm --filter @meal/web build
+RUN pnpm build
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-WORKDIR /repo
-COPY --from=build --chown=node:node /repo/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
+WORKDIR /app
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
 USER node
 EXPOSE 3000
-CMD ["node", "apps/web/server.js"]
+CMD ["node", "server.js"]
