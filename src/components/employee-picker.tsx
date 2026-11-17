@@ -2,7 +2,7 @@
 
 import type { EmployeeMappingView } from '@/lib/api-types';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronsUpDown, X } from 'lucide-react';
+import { ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { fieldSurface } from '@/components/ui/field';
