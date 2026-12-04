@@ -77,6 +77,12 @@ pnpm build
 
 After the backend changes an API request or response: copy its `openapi.json` to `openapi/openapi.json`, then `pnpm api:types` regenerates `src/lib/openapi.d.ts`. A test fails while the generated file is stale.
 
+## CI/CD
+
+Docker images are built and pushed to GHCR, then deployed to Kubernetes by Argo CD through the
+`meal-ordering-gitops` repository. The pipeline lives in `ci/*.sh` and runs on any CI tool
+(`.github/workflows/ci-cd.yml` and `bitbucket-pipelines.yml` only call it): see [ci/README.md](ci/README.md).
+
 ## Notes
 
 - `docs/plan.md` is the MVP plan and the source of truth for every phase. The canonical copy of `docs/` is in meal-ordering-backend.
