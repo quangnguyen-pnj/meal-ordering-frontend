@@ -31,11 +31,13 @@ services:
     depends_on:
       - web
     environment:
+      WEB_UPSTREAM: web:3000
       API_UPSTREAM: ${API_UPSTREAM:-host.docker.internal:3001}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     ports:
-      - '${NGINX_PORT:-8080}:80'
+      # nginx listens on 8080 inside the container (docker/nginx.conf).
+      - '${NGINX_PORT:-8080}:8080'
     volumes:
       # The image renders /etc/nginx/templates/*.template into /etc/nginx/conf.d/ at start.
       - ./docker/nginx.conf:/etc/nginx/templates/default.conf.template:ro

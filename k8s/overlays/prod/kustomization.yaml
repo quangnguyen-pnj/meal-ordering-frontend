@@ -1,0 +1,24 @@
+# Production: PLACEHOLDER. No production details exist yet (domain, cluster, registry, exposure).
+# Synced by the Argo CD app in k8s/argocd/meal-web-prod.yaml (branch main, manual sync). The release
+# job of .github/workflows/ci-cd.yml rewrites `images:` when a release tag (v*) is pushed.
+# TODO(prod): fill in everything marked TODO before creating the Argo CD app.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: meal-prod # TODO(prod): confirm the namespace name with the platform team
+
+resources:
+  - ../../base
+  # TODO(prod): how production is exposed (copy uat/service-public.yaml, or an HTTPRoute/Ingress).
+
+images:
+  - name: meal-web
+    newName: 192.168.5.28:5000/meal-web # TODO(prod): the production registry
+    newTag: bootstrap
+
+configMapGenerator:
+  - name: meal-web-config
+    literals:
+      - API_INTERNAL_URL=http://meal-api-service:3001
+      - API_UPSTREAM=meal-api-service:3001
+      - TZ=Asia/Ho_Chi_Minh

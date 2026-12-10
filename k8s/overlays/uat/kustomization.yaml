@@ -1,0 +1,42 @@
+# UAT: https://pnjp-datcom-uat.pnj.com.vn
+#   browser -> company proxy 192.168.1.69 (redirects http to https, terminates TLS)
+#           -> http://192.168.5.28:8010 (meal-web-public below) -> nginx of meal-web
+#           -> / Next.js, /api/ meal-api-service:3001 (meal-ordering-backend, same namespace)
+# Synced by the Argo CD app in k8s/argocd/meal-web-uat.yaml (branch main, automatic sync).
+# The release job of .github/workflows/ci-cd.yml rewrites `images:` on every push to main.
+# Do not edit newName/newTag by hand.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: meal-uat
+
+resources:
+  - ../../base
+  - service-public.yaml
+
+images:
+  - name: meal-web
+    newName: 192.168.5.28:5000/meal-web
+    # "bootstrap" does not exist in the registry: the first release from CI replaces it.
+    newTag: bootstrap
+
+configMapGenerator:
+  - name: meal-web-config
+    literals:
+      # Server-side fetches of Next.js (session check) go straight to the API, not through nginx.
+      - API_INTERNAL_URL=http://meal-api-service:3001
+      # Where nginx sends /api/.
+      - API_UPSTREAM=meal-api-service:3001
+      - TZ=Asia/Ho_Chi_Minh
+
+# TODO(platform): if the registry 192.168.5.28:5000 needs credentials for pulls, create the pull
+# secret in meal-uat (k8s/README.md) and uncomment this patch.
+# patches:
+#   - target:
+#       kind: Deployment
+#       name: meal-web
+#     patch: |-
+#       - op: add
+#         path: /spec/template/spec/imagePullSecrets
+#         value:
+#           - name: registry-credentials

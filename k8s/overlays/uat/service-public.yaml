@@ -1,0 +1,28 @@
+# Publishes nginx of meal-web on 192.168.5.28:8010, where the company proxy (192.168.1.69) forwards
+# https://pnjp-datcom-uat.pnj.com.vn as plain HTTP. TLS ends at that proxy: nothing here does TLS.
+#
+# TODO(platform): how this cluster publishes a Service on a host port is not known yet. This assumes
+# a LoadBalancer implementation that binds 192.168.5.28:8010 (k3s ServiceLB/Klipper does this on every
+# node; MetalLB would need 192.168.5.28 in its address pool, see loadBalancerIP below). Alternatives,
+# each a change to this file only (the ClusterIP meal-web-service in base stays as it is):
+#   - NodePort 8010, if the API server's --service-node-port-range includes 8010;
+#   - a Gateway listener on port 8010 plus an HTTPRoute to meal-web-service:8080;
+#   - hostPort 8010 on the nginx container (pins the pod to that node).
+# If another app on this Argo CD is already published on 192.168.5.28, copy its pattern instead.
+apiVersion: v1
+kind: Service
+metadata:
+  name: meal-web-public
+  labels:
+    app: meal-web
+spec:
+  type: LoadBalancer
+  # MetalLB / cloud LBs: uncomment to ask for this exact address.
+  # loadBalancerIP: 192.168.5.28
+  selector:
+    app: meal-web
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8010
+      targetPort: http
