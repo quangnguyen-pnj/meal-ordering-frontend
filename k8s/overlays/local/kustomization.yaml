@@ -1,0 +1,30 @@
+# Local kind cluster "plc" (kubectl context kind-plc; see D:\plc-frontend\kind-config.yml): Traefik
+# Gateway API on host port 8082, Gateway "traefik-gateway" in namespace "traefik".
+#   docker build -t meal-web:local .
+#   kind load docker-image meal-web:local --name plc
+#   kubectl --context kind-plc apply -k k8s/overlays/local
+#   open http://meal.localhost:8082
+# Needs the API from meal-ordering-backend (its k8s/overlays/local) in the same namespace.
+# Full walkthrough: k8s/README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: meal-local
+
+resources:
+  - ../../base
+  - httproute.yaml
+
+images:
+  - name: meal-web
+    newName: meal-web
+    newTag: local
+
+configMapGenerator:
+  - name: meal-web-config
+    literals:
+      # Server-side fetches of Next.js (session check) go straight to the API, not through nginx.
+      - API_INTERNAL_URL=http://meal-api-service:3001
+      # Where nginx sends /api/.
+      - API_UPSTREAM=meal-api-service:3001
+      - TZ=Asia/Ho_Chi_Minh

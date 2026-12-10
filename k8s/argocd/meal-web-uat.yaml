@@ -1,0 +1,28 @@
+# Argo CD Application for UAT (https://pnjp-argocd-uat.pnj.com.vn). Paste it into
+# "New App > Edit as YAML" in the Argo CD UI after connecting the repository (Settings > Repositories),
+# or `kubectl apply -f` it with access to the argocd namespace.
+# The API app (meal-api-uat, from meal-ordering-backend) deploys into the same namespace; create it
+# first so meal-api-service exists when nginx starts (nginx resolves it at start and restarts until it can).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: meal-web-uat
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default # TODO(platform): the Argo CD project for this team
+  source:
+    # TODO: confirm the organisation repository (the local clone's origin is a personal fork).
+    repoURL: https://github.com/project-pnjp/meal-ordering-frontend.git
+    targetRevision: main # UAT follows main: the repository has no develop branch
+    path: k8s/overlays/uat
+  destination:
+    server: https://kubernetes.default.svc # TODO(platform): the UAT cluster if Argo CD runs elsewhere
+    namespace: meal-uat
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

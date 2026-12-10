@@ -1,0 +1,12 @@
+# Kustomize component of k8s/base: turns docker/nginx.conf (the file Docker Compose also mounts) into
+# the ConfigMap the nginx container of meal-web reads, so Kubernetes and Compose share one config.
+# It lives next to nginx.conf because Kustomize only reads files inside a kustomization's directory.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+configMapGenerator:
+  - name: meal-web-nginx
+    files:
+      # The nginx image renders /etc/nginx/templates/*.template into /etc/nginx/conf.d/ at start,
+      # replacing ${WEB_UPSTREAM} and ${API_UPSTREAM} from the container's environment.
+      - default.conf.template=nginx.conf

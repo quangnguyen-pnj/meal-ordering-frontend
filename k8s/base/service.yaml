@@ -1,0 +1,18 @@
+# In-cluster entry point of the web: the nginx container of meal-web (same-domain /, /api/).
+# How the outside world reaches it (Gateway HTTPRoute locally, a LoadBalancer on port 8010 in UAT)
+# lives in each overlay, so changing the exposure strategy never touches this Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: meal-web-service
+  labels:
+    app: meal-web
+spec:
+  type: ClusterIP
+  selector:
+    app: meal-web
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: http

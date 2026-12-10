@@ -1,0 +1,145 @@
+# meal-web: the Next.js server and the same-domain nginx in one pod, like docker-compose.yml.
+# nginx (port 8080, "http") is the only entry point: / goes to Next.js on 127.0.0.1:3000 and /api/ to
+# the Java API (meal-api-service:3001, deployed from the meal-ordering-backend repository into the same
+# namespace). The browser only ever calls the same-origin /api.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meal-web
+  labels:
+    app: meal-web
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: meal-web
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: meal-web
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          # Placeholder name: every overlay replaces it with the real registry/repository and tag
+          # through `images:` in its kustomization.yaml. One image serves every environment: the
+          # web has no NEXT_PUBLIC_* variables, and API_INTERNAL_URL is read at runtime.
+          image: meal-web
+          ports:
+            - name: next
+              containerPort: 3000
+          env:
+            # Kubernetes may set HOSTNAME to the pod name; Next.js standalone would then listen on
+            # the pod IP only and nginx could not reach it on 127.0.0.1.
+            - name: HOSTNAME
+              value: 0.0.0.0
+            - name: PORT
+              value: '3000'
+          envFrom:
+            - configMapRef:
+                name: meal-web-config
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: next
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: next
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            runAsUser: 1000 # "node" in node:22-bookworm-slim (Dockerfile: USER node)
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # Next.js writes its fetch/image cache under .next/cache.
+            - name: next-cache
+              mountPath: /app/.next/cache
+            - name: tmp
+              mountPath: /tmp
+
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: WEB_UPSTREAM
+              value: 127.0.0.1:3000
+          envFrom:
+            # API_UPSTREAM
+            - configMapRef:
+                name: meal-web-config
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            runAsUser: 101 # "nginx" in nginx:1.27-alpine
+            runAsGroup: 101
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            # docker/nginx.conf, rendered by the image's entrypoint into conf.d at start. subPath
+            # keeps the ConfigMap's ..data symlinks out of the templates directory; a changed
+            # ConfigMap gets a new name (hash suffix) and so rolls the pod anyway.
+            - name: nginx-template
+              mountPath: /etc/nginx/templates/default.conf.template
+              subPath: default.conf.template
+              readOnly: true
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+            - name: nginx-run
+              mountPath: /var/run
+      volumes:
+        - name: nginx-template
+          configMap:
+            name: meal-web-nginx
+        - name: nginx-conf
+          emptyDir: {}
+        - name: nginx-cache
+          emptyDir: {}
+        - name: nginx-run
+          emptyDir: {}
+        - name: next-cache
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

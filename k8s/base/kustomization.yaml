@@ -1,0 +1,16 @@
+# Base for every environment. Overlays set the namespace, the image (`images:`), the meal-web-config
+# ConfigMap (API_INTERNAL_URL, API_UPSTREAM) and how the Service is exposed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: meal-web
+      app.kubernetes.io/part-of: meal-ordering
+    includeSelectors: false
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  # ConfigMap meal-web-nginx, generated from docker/nginx.conf.
+  - ../../docker
