@@ -11,7 +11,7 @@ docker/kustomization.yaml  turns nginx.conf into ConfigMap meal-web-nginx (inclu
 k8s/
   base/                 Deployment meal-web (Next.js + nginx containers), ClusterIP Service meal-web-service:8080
   overlays/local/       kind cluster "plc": HTTPRoute meal.localhost on traefik-gateway
-  overlays/uat/         UAT: ConfigMap, LoadBalancer Service on port 8010, image set by CI
+  overlays/uat/         UAT: ConfigMap, Service on 192.168.5.28:8010 (externalIPs), image set by CI
   overlays/prod/        production placeholder (TODOs only)
   argocd/               Argo CD Applications: meal-web-uat (auto-sync), meal-web-prod (manual, placeholder)
 ```
@@ -21,7 +21,7 @@ k8s/
 ```
 browser ──https──> 192.168.1.69  company reverse proxy: http -> https redirect, TLS ends here
                      │
-                     ├─ pnjp-datcom-uat.pnj.com.vn      ──http──> 192.168.5.28:8010  Service meal-web-public (LoadBalancer)
+                     ├─ pnjp-datcom-uat.pnj.com.vn      ──http──> 192.168.5.28:8010  Service meal-web-public (externalIPs)
                      │                                              └─> pod meal-web: nginx :8080
                      │                                                    ├─ /      -> Next.js 127.0.0.1:3000 (same pod)
                      │                                                    └─ /api/  -> meal-api-service:3001
