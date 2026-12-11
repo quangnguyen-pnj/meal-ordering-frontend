@@ -13,7 +13,9 @@ k8s/
   overlays/local/       kind cluster "plc": HTTPRoute meal.localhost on traefik-gateway
   overlays/uat/         UAT: ConfigMap, Service on 192.168.5.28:8010 (externalIPs), image set by CI
   overlays/prod/        production placeholder (TODOs only)
-  argocd/               Argo CD Applications: meal-web-uat (auto-sync), meal-web-prod (manual, placeholder)
+  ci/                   in-cluster CI/CD (Argo Workflows): CronWorkflow meal-web-ci, WorkflowTemplate meal-web-release
+  argocd/               Argo CD Applications: meal-web-uat (auto-sync), meal-web-ci (auto-sync),
+                        meal-web-prod (manual, placeholder)
 ```
 
 ## Architecture (UAT)
@@ -47,44 +49,41 @@ browser ──https──> 192.168.1.69  company reverse proxy: http -> https re
 
 ## First-time setup (UAT)
 
-Follow meal-ordering-backend's `k8s/README.md` (runner, registry, namespace `meal-uat`, Secret, the
-API's Argo CD app). Then for the web:
+Follow meal-ordering-backend's `k8s/README.md` (Argo Workflows, the Secret `meal-ci-git`, namespace
+`meal-uat`, Secrets, the API's Argo CD apps). Then for the web:
 
-1. Repository variables here: `REGISTRY=192.168.5.28:5000`,
-   `IMAGE_REPOSITORY=192.168.5.28:5000/meal-web` (and `REGISTRY_USERNAME`/`REGISTRY_PASSWORD` secrets
-   only if the registry needs a login).
-2. Push to main so CI pushes `meal-web:uat-<sha7>` and writes it into `k8s/overlays/uat`. Until then
-   the overlay names the tag `bootstrap`, which does not exist.
-3. In Argo CD, connect this repository and create the app from `k8s/argocd/meal-web-uat.yaml`.
+1. In Argo CD, create the app from `k8s/argocd/meal-web-ci.yaml`. Its first run (within 3 minutes)
+   pushes `meal-web:uat-<sha7>` and writes it into `k8s/overlays/uat` on main.
+2. In Argo CD, connect this repository and create the app from `k8s/argocd/meal-web-uat.yaml`.
    Create it after meal-api-uat: nginx resolves `meal-api-service` when it starts and restarts until
    that Service exists.
-4. Check: https://pnjp-datcom-uat.pnj.com.vn shows the sign-in page and
+3. Check: https://pnjp-datcom-uat.pnj.com.vn shows the sign-in page and
    https://pnjp-datcom-uat.pnj.com.vn/api/health answers `{"status":"ok"}` (through nginx).
 
 The web needs no Secret.
 
-## Self-hosted GitHub runner
+## CI/CD in the cluster
 
-The same runner as the API (see meal-ordering-backend's `k8s/README.md`): Linux, in the company LAN,
-Docker with `"insecure-registries": ["192.168.5.28:5000"]` in `/etc/docker/daemon.json`, labels
-`self-hosted` + `linux` (or set the repository variable `RELEASE_RUNNER_LABELS`). Pull-request checks
-(typecheck, lint, test, docker build) run on `ubuntu-latest`.
-
-## How a release flows
+There is no GitHub Actions. The web's pipeline runs in the UAT cluster with Argo Workflows, exactly
+like the API's (meal-ordering-backend's `k8s/README.md`, "CI/CD in the cluster", has the setup, the
+day-to-day commands and how to move the source to another Git host):
 
 ```
-push to main ─> CI/CD: pnpm typecheck, lint, test (ubuntu-latest)
-             └> release (self-hosted): docker build ─> push 192.168.5.28:5000/meal-web:uat-<sha7>
-                ─> yq writes newTag into k8s/overlays/uat/kustomization.yaml
-                ─> commit "chore(deploy): meal-web uat -> uat-<sha7> [skip ci]" to main (GITHUB_TOKEN)
-                ─> Argo CD meal-web-uat syncs (automated, prune, selfHeal) ─> rolling update
-
-git tag v1.2.0 on a main commit && git push origin v1.2.0
-             ─> image prod-v1.2.0, k8s/overlays/prod on main ─> Argo CD meal-web-prod: review, Sync
+CronWorkflow meal-web-ci (every 3 minutes, namespace meal-ci) -> WorkflowTemplate meal-web-release
+  plan    newest commit of main that changes the image (k8s/, docs/, *.md, .github ignored);
+          is 192.168.5.28:5000/meal-web:uat-<sha7> there?  does k8s/overlays/uat name it?
+  test    pnpm install --frozen-lockfile, typecheck, lint, test (node:22, pnpm from Corepack)
+  build   BuildKit rootless: build + push uat-<sha7>
+  deploy  newTag in k8s/overlays/uat, commit "chore(deploy): meal-web uat -> uat-<sha7> [skip ci]",
+          push to main ─> Argo CD meal-web-uat syncs ─> rolling update
 ```
 
-A change to `docker/nginx.conf` changes the generated ConfigMap's name, so Argo CD rolls the pod; it
-needs no new image but does run CI (only `k8s/`, `docs/` and Markdown are ignored).
+Settings (Git URL, registry, image) are in the ConfigMap of `k8s/ci/kustomization.yaml`; pnpm's
+downloads are kept in the PVC `meal-web-ci-cache`. There are no pull-request checks any more: run
+`pnpm typecheck && pnpm lint && pnpm test` before merging.
+
+A change to `docker/nginx.conf` changes the generated ConfigMap's name, so Argo CD rolls the pod. It
+also builds a new image (only `k8s/`, `docs/`, Markdown and `.github` are ignored), which is harmless.
 
 ## Local cluster (kind)
 
