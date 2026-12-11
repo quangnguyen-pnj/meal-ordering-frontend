@@ -3,7 +3,7 @@
 #           -> http://192.168.5.28:8010 (meal-web-public below) -> nginx of meal-web
 #           -> / Next.js, /api/ meal-api-service:3001 (meal-ordering-backend, same namespace)
 # Synced by the Argo CD app in k8s/argocd/meal-web-uat.yaml (branch main, automatic sync).
-# The release job of .github/workflows/ci-cd.yml rewrites `images:` on every push to main.
+# The in-cluster CI (k8s/ci, Argo Workflows) rewrites `images:` after building a new commit of main.
 # Do not edit newName/newTag by hand.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

@@ -1,0 +1,12 @@
+# pnpm and its package store kept between runs, so a test run does not download every package
+# again. One run at a time (CronWorkflow concurrencyPolicy: Forbid), so
+# ReadWriteOnce is enough. Deleting it only makes the next run slower.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: meal-web-ci-cache
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
