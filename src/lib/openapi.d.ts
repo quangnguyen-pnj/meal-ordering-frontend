@@ -1028,6 +1028,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ownQr"];
+        put?: never;
+        post: operations["issueOwnQr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/qr/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["qrLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dev/clock": {
         parameters: {
             query?: never;
@@ -1102,6 +1134,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["resetPin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/employees/{code}/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["loginQr"];
+        put?: never;
+        post: operations["issueLoginQr"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1404,7 +1452,7 @@ export interface components {
         };
         ApiErrorBody: {
             /** @enum {string} */
-            code: "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "VALIDATION_FAILED" | "INVALID_CREDENTIALS" | "PIN_LOCKED" | "PIN_CHANGE_REQUIRED" | "PIN_UNCHANGED" | "SSO_NOT_LINKED" | "SSO_FAILED" | "CONFLICT" | "IN_USE" | "INVALID_STATE" | "DAY_LOCKED" | "MENU_INCOMPLETE" | "WEEK_OVER" | "DAY_FINALIZED" | "TOO_EARLY" | "ADJUSTMENT_CLOSED" | "DMP_UNAVAILABLE" | "INTERNAL";
+            code: "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "VALIDATION_FAILED" | "INVALID_CREDENTIALS" | "PIN_LOCKED" | "PIN_CHANGE_REQUIRED" | "PIN_UNCHANGED" | "SSO_NOT_LINKED" | "SSO_FAILED" | "QR_INVALID" | "CONFLICT" | "IN_USE" | "INVALID_STATE" | "DAY_LOCKED" | "MENU_INCOMPLETE" | "WEEK_OVER" | "DAY_FINALIZED" | "TOO_EARLY" | "ADJUSTMENT_CLOSED" | "DMP_UNAVAILABLE" | "INTERNAL";
             details: unknown;
             lockedUntil: string;
             message: string;
@@ -1919,6 +1967,9 @@ export interface components {
             /** @enum {string} */
             status: "PREVIEW" | "APPLIED" | "REJECTED";
         };
+        IssueQrBody: {
+            reason?: string;
+        };
         ItemBody: {
             dishId: string;
             id?: string;
@@ -1989,6 +2040,10 @@ export interface components {
             menuItemId: string;
             /** Format: double */
             quantity: number;
+        };
+        LoginQrView: {
+            issuedAt: string | null;
+            qrText: string | null;
         };
         MappingImportError: {
             /** @enum {string} */
@@ -2249,6 +2304,9 @@ export interface components {
             closeAt?: string;
             days: components["schemas"]["DayBody"][];
             weekStart: string;
+        };
+        QrLoginBody: {
+            qrText: string;
         };
         Read: {
             id: string;
@@ -4336,6 +4394,72 @@ export interface operations {
             };
         };
     };
+    ownQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginQrView"];
+                };
+            };
+        };
+    };
+    issueOwnQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginQrView"];
+                };
+            };
+        };
+    };
+    qrLogin: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QrLoginBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserBody"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query?: never;
@@ -4478,6 +4602,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResetPinResult"];
+                };
+            };
+        };
+    };
+    loginQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginQrView"];
+                };
+            };
+        };
+    };
+    issueLoginQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IssueQrBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginQrView"];
                 };
             };
         };

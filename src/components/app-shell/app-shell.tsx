@@ -1,10 +1,11 @@
 'use client';
 
 import type { BannerView, SessionUser } from '@/lib/api-types';
-import { ChevronDown, ChevronLeft, LogOut, Menu } from 'lucide-react';
+import { ChevronDown, ChevronLeft, LogOut, Menu, QrCode } from 'lucide-react';
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { LoginQrDialog } from '@/components/login-qr-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -208,7 +209,15 @@ function useCollapsed(): { collapsed: boolean; toggle: () => void; ready: boolea
 }
 
 /** Desktop: the account sits behind one button so sign-out is never a stray click. */
-function AccountMenu({ user, onSignOut }: { user: SessionUser; onSignOut: () => void }) {
+function AccountMenu({
+  user,
+  onSignOut,
+  onShowQr,
+}: {
+  user: SessionUser;
+  onSignOut: () => void;
+  onShowQr: () => void;
+}) {
   const roles = roleLabels(user);
   return (
     <DropdownMenu>
@@ -237,6 +246,10 @@ function AccountMenu({ user, onSignOut }: { user: SessionUser; onSignOut: () => 
           </p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onShowQr}>
+          <QrCode className="h-4 w-4" aria-hidden />
+          {t('loginQr.menu')}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onSignOut}>
           <LogOut className="h-4 w-4" aria-hidden />
           {t('common.signOut')}
@@ -247,17 +260,34 @@ function AccountMenu({ user, onSignOut }: { user: SessionUser; onSignOut: () => 
 }
 
 /** Phones: the account block at the foot of the menu sheet. */
-function UserBlock({ user, onSignOut }: { user: SessionUser; onSignOut: () => void }) {
+function UserBlock({
+  user,
+  onSignOut,
+  onShowQr,
+}: {
+  user: SessionUser;
+  onSignOut: () => void;
+  onShowQr: () => void;
+}) {
   const roles = roleLabels(user);
   return (
     <>
-      <div className="min-w-0 text-sm leading-tight md:text-right">
+      <div className="min-w-0 flex-1 text-sm leading-tight md:text-right">
         <p className="truncate font-medium">{user.name}</p>
         <p className="truncate text-xs text-muted-foreground">
           {user.employeeCode}
           {roles ? ` · ${roles}` : ''}
         </p>
       </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onShowQr}
+        className="shrink-0"
+        aria-label={t('loginQr.menu')}
+      >
+        <QrCode className="h-4 w-4" aria-hidden />
+      </Button>
       <Button variant="outline" size="sm" onClick={onSignOut} className="shrink-0">
         <LogOut className="h-4 w-4" aria-hidden />
         {t('common.signOut')}
@@ -278,6 +308,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const scrolled = useScrolled();
   const { collapsed, toggle, ready } = useCollapsed();
   const sidebarScrollbar = useAutoHideScrollbar();
@@ -302,6 +333,11 @@ export function AppShell({
     await api.post('/auth/logout').catch(() => undefined);
     router.replace('/login');
     router.refresh();
+  }
+
+  function showQr() {
+    setOpen(false); // phones: the drawer gives way to the dialog
+    setQrOpen(true);
   }
 
   /** The drawer is always full width; only the desktop sidebar collapses. */
@@ -372,7 +408,7 @@ export function AppShell({
             {renderNav(false)}
           </div>
           <div className="flex items-center justify-between gap-3 bg-muted/40 p-4">
-            <UserBlock user={user} onSignOut={signOut} />
+            <UserBlock user={user} onSignOut={signOut} onShowQr={showQr} />
           </div>
         </SheetContent>
       </Sheet>
@@ -431,7 +467,7 @@ export function AppShell({
             scrolled && 'shadow-[0_8px_16px_-12px_rgb(41_37_36/0.3)]',
           )}
         >
-          <AccountMenu user={user} onSignOut={signOut} />
+          <AccountMenu user={user} onSignOut={signOut} onShowQr={showQr} />
         </div>
         {/* The sticky account bar above already gives the page its top space on desktop. */}
         <main className="flex flex-1 flex-col gap-5 p-4 md:gap-6 md:px-8 md:pb-8 lg:pt-3 print:p-0">
@@ -442,6 +478,7 @@ export function AppShell({
           {children}
         </main>
       </div>
+      <LoginQrDialog open={qrOpen} onClose={() => setQrOpen(false)} subject={user} mode="own" />
     </div>
   );
 }

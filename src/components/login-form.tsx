@@ -1,19 +1,24 @@
 'use client';
 
-import { LogIn } from 'lucide-react';
+import { LogIn, QrCode, ScanLine } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PinLoginSchema, type PinLoginInput } from '@meal/shared';
 import type { SessionUser } from '@/lib/api-types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { QrScannerDialog } from '@/components/qr-scanner-dialog';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PinInput } from '@/components/ui/pin-input';
 import { Separator } from '@/components/ui/separator';
+import { useKeyboardWedgeScanner } from '@/hooks/use-keyboard-wedge-scanner';
+import { useIsTouch } from '@/hooks/use-media-query';
 import { ApiError, api } from '@/lib/api';
+import { isLoginQrText } from '@/lib/login-qr';
 import { formatVnTime, safeNextPath } from '@/lib/utils';
 import { errorMessage, t } from '@/messages';
 
@@ -39,17 +44,56 @@ export function LoginForm() {
     defaultValues: { employeeCode: '', pin: '' },
   });
 
+  const onSignedIn = ({ user }: { user: SessionUser | null }) => {
+    // Someone else may have used this tab before: drop their cached data (security.md).
+    qc.removeQueries();
+    router.replace(user?.pinMustChange ? '/change-pin' : safeNextPath(params.get('next')));
+    router.refresh();
+  };
+
   const login = useMutation({
     mutationFn: (input: PinLoginInput) =>
       api.post<{ user: SessionUser | null }>('/auth/pin/login', input),
-    onSuccess: ({ user }) => {
-      // Someone else may have used this tab before: drop their cached data (security.md).
-      qc.removeQueries();
-      router.replace(user?.pinMustChange ? '/change-pin' : safeNextPath(params.get('next')));
-      router.refresh();
-    },
+    onMutate: () => qrLogin.reset(),
+    onSuccess: onSignedIn,
     onError: () => form.resetField('pin'),
   });
+
+  // Login QR (CR 2026-12-15): the scanned text goes to the API as is; a text that cannot be a
+  // login QR (another QR, a product barcode) is refused here without a request.
+  const qrLogin = useMutation({
+    mutationFn: (qrText: string) => {
+      if (!isLoginQrText(qrText)) {
+        return Promise.reject(new ApiError(401, 'QR_INVALID', 'Not a login QR'));
+      }
+      return api.post<{ user: SessionUser | null }>('/auth/qr/login', { qrText: qrText.trim() });
+    },
+    onSuccess: onSignedIn,
+  });
+
+  const isTouch = useIsTouch();
+  const [cameraOpen, setCameraOpen] = useState(false);
+
+  function signInWithQr(text: string) {
+    setCameraOpen(false);
+    // A USB scanner may have typed into a focused field before its Enter: clear the form.
+    form.reset();
+    login.reset();
+    qrLogin.mutate(text);
+  }
+
+  function onCameraScan(text: string) {
+    // Feedback on phones; the camera button was tapped, so the browser allows it.
+    try {
+      navigator.vibrate?.(150);
+    } catch {
+      // Best effort only.
+    }
+    signInWithQr(text);
+  }
+
+  // Laptops with a USB scanner (keyboard mode): a scan anywhere on the page signs in.
+  useKeyboardWedgeScanner(signInWithQr, !qrLogin.isPending && !login.isPending);
 
   const pinError = form.formState.errors.pin;
   const codeError = form.formState.errors.employeeCode;
@@ -57,6 +101,14 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-5">
       {ssoFailed ? <Alert variant="destructive">{t('login.ssoFailed')}</Alert> : null}
+
+      {qrLogin.isPending ? (
+        <Alert role="status">{t('login.qrSigningIn')}</Alert>
+      ) : qrLogin.isError ? (
+        <Alert variant="destructive" role="alert">
+          {loginErrorText(qrLogin.error)}
+        </Alert>
+      ) : null}
 
       <div className="flex flex-col gap-1.5">
         <Button asChild variant="outline" className="w-full">
@@ -68,6 +120,19 @@ export function LoginForm() {
         </Button>
         <p className="text-center text-xs text-muted-foreground">{t('login.microsoftHint')}</p>
       </div>
+
+      {isTouch && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          onClick={() => setCameraOpen(true)}
+          disabled={qrLogin.isPending}
+        >
+          <QrCode className="h-4 w-4" aria-hidden />
+          {t('login.scanQr')}
+        </Button>
+      )}
 
       <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
         <Separator className="flex-1" />
@@ -127,6 +192,14 @@ export function LoginForm() {
       </form>
 
       <p className="text-sm text-muted-foreground">{t('login.help')}</p>
+
+      {isTouch ? (
+        <QrScannerDialog
+          open={cameraOpen}
+          onClose={() => setCameraOpen(false)}
+          onDetected={onCameraScan}
+        />
+      ) : null}
     </div>
   );
 }
