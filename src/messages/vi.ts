@@ -923,7 +923,7 @@ export const vi = {
   },
   employees: {
     title: 'Nhân viên',
-    intro: 'Tìm nhân viên và cấp lại mã PIN.',
+    intro: 'Tìm nhân viên, cấp lại mã PIN và in mã QR đăng nhập.',
     showResults: 'Xem {count} người',
     orgUnit: 'Đơn vị (gồm cấp dưới)',
     mealStatus: 'Tình trạng suất ăn',
@@ -1049,6 +1049,45 @@ export const vi = {
     ssoFailed: 'Đăng nhập SSO không thành công. Vui lòng thử lại hoặc dùng mã nhân viên.',
     lockedUntil: 'Tài khoản tạm khóa do nhập sai nhiều lần. Thử lại sau {time}.',
     help: 'Quên mã PIN? Liên hệ quản trị bộ phận hoặc phòng Hành chánh để được cấp lại.',
+    scanQr: 'Quét mã QR',
+    scannerHint: 'Có máy quét? Quét thẻ QR đăng nhập lúc nào cũng được, không cần bấm vào đâu.',
+    qrSigningIn: 'Đang đăng nhập bằng mã QR…',
+  },
+  qrScanner: {
+    title: 'Quét mã QR đăng nhập',
+    instruction: 'Đưa mã QR đăng nhập vào trong khung.',
+    starting: 'Đang mở camera…',
+    retry: 'Thử lại',
+    close: 'Đóng',
+    errors: {
+      'camera-denied':
+        'Chưa được phép dùng camera. Hãy cho phép trình duyệt dùng camera rồi thử lại.',
+      'camera-unavailable':
+        'Camera đang được ứng dụng khác dùng. Hãy đóng ứng dụng đó rồi thử lại.',
+      'no-camera': 'Không tìm thấy camera trên thiết bị này.',
+      unknown: 'Không mở được camera. Vui lòng thử lại.',
+    },
+  },
+  loginQr: {
+    menu: 'Mã QR đăng nhập',
+    title: 'Mã QR đăng nhập',
+    ownIntro:
+      'Quét mã này ở trang đăng nhập. Lưu ý: ai có mã đều đăng nhập được bằng tài khoản của bạn.',
+    adminIntro: 'In và giao tận tay cho nhân viên. Ai có mã đều đăng nhập được bằng tài khoản này.',
+    none: 'Chưa có mã QR đăng nhập.',
+    noneAdmin: 'Nhân viên này chưa có mã QR đăng nhập.',
+    issue: 'Tạo mã QR',
+    reissue: 'Cấp mã mới',
+    reissueTitle: 'Cấp mã QR mới?',
+    reissueConfirm: 'Mã QR cũ sẽ không đăng nhập được nữa. Chỉ làm khi mất thẻ hoặc nghi lộ mã.',
+    reissueConfirmAdmin:
+      'Mã QR cũ của {name} sẽ không đăng nhập được nữa. Chỉ làm khi nhân viên mất thẻ hoặc nghi lộ mã.',
+    issuedAt: 'Cấp lúc {time}',
+    download: 'Tải ảnh',
+    print: 'In thẻ',
+    issued: 'Đã cấp mã QR mới.',
+    imageAlt: 'Mã QR đăng nhập của {name}',
+    printTitle: 'Thẻ đăng nhập – {name}',
   },
   changePin: {
     title: 'Đổi mã PIN',
@@ -1086,6 +1125,8 @@ export const vi = {
     PIN_UNCHANGED: 'Mã PIN mới phải khác mã PIN hiện tại.',
     SSO_NOT_LINKED: 'Tài khoản Microsoft chưa được liên kết với nhân viên.',
     SSO_FAILED: 'Đăng nhập Microsoft không thành công.',
+    QR_INVALID:
+      'Mã QR không hợp lệ hoặc đã được cấp lại. Hãy dùng mã QR mới nhất hoặc đăng nhập bằng mã PIN.',
     CONFLICT: 'Mã này đã tồn tại.',
     IN_USE: 'Mục này đang được gán cho đơn vị hoặc nhân viên nên chưa thể ngưng dùng.',
     INVALID_STATE: 'Thao tác không còn hợp lệ ở trạng thái hiện tại. Vui lòng tải lại trang.',

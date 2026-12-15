@@ -7,12 +7,13 @@ import type {
   ResetPinResult,
 } from '@/lib/api-types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, KeyRound, MoreHorizontal, Save } from 'lucide-react';
+import { Building2, KeyRound, MoreHorizontal, QrCode, Save } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AppDialog } from '@/components/app-dialog';
 import { returnFocus, useConfirm } from '@/components/confirm-dialog';
 import { FilterBar } from '@/components/filter-bar';
+import { LoginQrDialog } from '@/components/login-qr-dialog';
 import { FilterField, SearchField } from '@/components/filter-field';
 import { OrgLevelFilter } from '@/components/org-level-filter';
 import { ResponsiveSelect } from '@/components/responsive-select';
@@ -126,7 +127,8 @@ function CostCenter({ e }: { e: EmployeeMappingView }) {
 /**
  * /admin/employees: scoped finder (dept admins see their units) with Khối / Trung tâm / Phòng
  * ban filters, meal unit and roles, the pick-up floor of one employee (HC admin, BR-63; cost
- * center follows the org tree) and PIN reset with a one-time temporary PIN.
+ * center follows the org tree), PIN reset with a one-time temporary PIN, and the login QR to print
+ * or reissue (CR 2026-12-15).
  */
 export function EmployeesScreen({ canManageOrg }: { canManageOrg: boolean }) {
   const qc = useQueryClient();
@@ -144,6 +146,12 @@ export function EmployeesScreen({ canManageOrg }: { canManageOrg: boolean }) {
     employee: EmployeeMappingView;
     trigger: HTMLElement | null;
   } | null>(null);
+  // Kept after closing so the dialog keeps its content while it animates out.
+  const [qrFor, setQrFor] = useState<{
+    employee: EmployeeMappingView;
+    trigger: HTMLElement | null;
+  } | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
   const [overrideFloor, setOverrideFloor] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
   const q = useDebounced(filters.q.trim());
@@ -309,6 +317,10 @@ export function EmployeesScreen({ canManageOrg }: { canManageOrg: boolean }) {
         setOverrideFor({ employee: e, trigger });
       }}
       onResetPin={(trigger) => askResetPin(e, trigger)}
+      onLoginQr={(trigger) => {
+        setQrFor({ employee: e, trigger });
+        setQrOpen(true);
+      }}
     />
   );
 
@@ -482,6 +494,18 @@ export function EmployeesScreen({ canManageOrg }: { canManageOrg: boolean }) {
 
       {confirmElement}
 
+      {qrFor ? (
+        <LoginQrDialog
+          // A new employee gets a fresh dialog, never the previous one's QR.
+          key={qrFor.employee.employeeCode}
+          open={qrOpen}
+          onClose={() => setQrOpen(false)}
+          subject={qrFor.employee}
+          mode="admin"
+          returnFocusTo={qrFor.trigger}
+        />
+      ) : null}
+
       {/* An AlertDialog: the one-time PIN closes only with the button, never by a stray click. */}
       <AlertDialog open={tempPin !== null}>
         <AlertDialogContent onCloseAutoFocus={(ev) => returnFocus(ev, tempPin?.trigger)}>
@@ -577,12 +601,14 @@ function RowActions({
   resetPending,
   onOverride,
   onResetPin,
+  onLoginQr,
 }: {
   employee: EmployeeMappingView;
   canManageOrg: boolean;
   resetPending: boolean;
   onOverride: (trigger: HTMLElement | null) => void;
   onResetPin: (trigger: HTMLElement | null) => void;
+  onLoginQr: (trigger: HTMLElement | null) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -609,6 +635,10 @@ function RowActions({
           <DropdownMenuItem disabled={resetPending} onSelect={() => onResetPin(trigger.current)}>
             <KeyRound aria-hidden />
             {t('employees.resetPin')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onLoginQr(trigger.current)}>
+            <QrCode aria-hidden />
+            {t('loginQr.menu')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
