@@ -114,11 +114,11 @@ export function LoginForm() {
         <Button asChild variant="outline" className="w-full">
           {/* Full navigation, not client routing: the API answers with a redirect to Microsoft. */}
           <a href="/api/auth/entra/login">
-            <LogIn className="h-4 w-4" aria-hidden />
+            <LogIn size={18} strokeWidth={2.25} className="text-primary" aria-hidden />
             {t('login.microsoft')}
           </a>
         </Button>
-        <p className="text-center text-xs text-muted-foreground">{t('login.microsoftHint')}</p>
+        {/* <p className="text-center text-xs text-muted-foreground">{t('login.microsoftHint')}</p> */}
       </div>
 
       {isTouch && (
@@ -129,7 +129,8 @@ export function LoginForm() {
           onClick={() => setCameraOpen(true)}
           disabled={qrLogin.isPending}
         >
-          <QrCode className="h-4 w-4" aria-hidden />
+          {/* <QrCode className="h-4 w-4" aria-hidden /> */}
+          <QrCode size={18} strokeWidth={2.25} className="text-primary" />
           {t('login.scanQr')}
         </Button>
       )}
@@ -186,7 +187,7 @@ export function LoginForm() {
         ) : null}
 
         <Button type="submit" disabled={login.isPending}>
-          <LogIn className="h-4 w-4" aria-hidden />
+          <LogIn size={18} strokeWidth={2.25} aria-hidden />
           {login.isPending ? t('login.submitting') : t('login.submit')}
         </Button>
       </form>
