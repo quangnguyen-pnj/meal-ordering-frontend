@@ -1,6 +1,6 @@
 'use client';
 
-import { LogIn, QrCode, ScanLine } from 'lucide-react';
+import { LogIn, QrCode } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PinLoginSchema, type PinLoginInput } from '@meal/shared';
 import type { SessionUser } from '@/lib/api-types';

@@ -2,7 +2,7 @@
 
 import { Download, Printer, QrCode, RefreshCw } from 'lucide-react';
 import QRCode from 'qrcode';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AppDialog } from '@/components/app-dialog';
