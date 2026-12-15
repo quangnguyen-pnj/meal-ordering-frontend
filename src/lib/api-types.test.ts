@@ -11,11 +11,13 @@ describe('API types (J3)', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'meal-openapi-'));
     try {
       const out = path.join(dir, 'openapi.d.ts');
-      execFileSync(
-        path.join(web, 'node_modules/.bin/openapi-typescript'),
-        ['openapi/openapi.json', '-o', out],
-        { cwd: web, stdio: 'pipe' },
-      );
+      // Run the package's own script with this Node: `node_modules/.bin/openapi-typescript` is a
+      // shell script, which Windows cannot execute (it needs the `.cmd` shim and a shell).
+      const cli = path.join(web, 'node_modules/openapi-typescript/bin/cli.js');
+      execFileSync(process.execPath, [cli, 'openapi/openapi.json', '-o', out], {
+        cwd: web,
+        stdio: 'pipe',
+      });
       expect(
         readFileSync(path.join(web, 'src/lib/openapi.d.ts'), 'utf8'),
         'stale: run `pnpm api:types`',
