@@ -11,6 +11,7 @@ type Schemas = components['schemas'];
 
 export type SessionUser = Schemas['SessionUser'];
 export type ResetPinResult = Schemas['ResetPinResult'];
+export type LoginQrView = Schemas['LoginQrView'];
 export type BannerView = Schemas['BannerView'];
 export type SettingView = Schemas['SettingView'];
 

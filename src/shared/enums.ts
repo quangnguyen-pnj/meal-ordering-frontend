@@ -18,6 +18,8 @@ export const API_ERROR_CODES = [
   'PIN_UNCHANGED',
   'SSO_NOT_LINKED',
   'SSO_FAILED',
+  /** The login QR is malformed, revoked by a reissue, or its employee has left (CR 2026-12-15). */
+  'QR_INVALID',
   /** A unique code or name is already taken. */
   'CONFLICT',
   /** Master data still mapped somewhere cannot be deactivated. */
