@@ -147,7 +147,7 @@ export function LoginForm() {
           variant="outline"
           // Busy, the label is the status: keep it readable rather than faded like a disabled button.
           className="w-full aria-busy:opacity-100"
-          onClick={() => toast.success(t('login.scannerReady'))}
+          onClick={() => toast.info(t('login.scannerReady'))}
           disabled={qrLogin.isPending}
           aria-busy={qrLogin.isPending || undefined}
         >
