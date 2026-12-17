@@ -126,22 +126,21 @@ export function LoginForm() {
         {/* <p className="text-center text-xs text-muted-foreground">{t('login.microsoftHint')}</p> */}
       </div>
 
-      {isTouch && (
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          onClick={() => setCameraOpen(true)}
-          disabled={qrLogin.isPending}
-        >
-          {/* <QrCode className="h-4 w-4" aria-hidden /> */}
-          <QrCode size={18} strokeWidth={2.25} className="text-primary" />
-          {t('login.scanQr')}
-        </Button>
-      )}
+      <div className="flex flex-row gap-2">
+        {isTouch && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={() => setCameraOpen(true)}
+            disabled={qrLogin.isPending}
+          >
+            <QrCode size={18} strokeWidth={2.25} className="text-primary" />
+            {t('login.scanQr')}
+          </Button>
+        )}
 
-      {isLaptop ? (
-        // Nothing to start: the page listens for the scanner all the time. A click only says so.
+        {/* // Nothing to start: the page listens for the scanner all the time. A click only says so. */}
         <Button
           type="button"
           variant="outline"
@@ -162,10 +161,14 @@ export function LoginForm() {
             <ScanQrCode size={18} strokeWidth={2.25} className="text-primary" aria-hidden />
           )}
           <span role="status">
-            {qrLogin.isPending ? t('login.qrSigningIn') : t('login.scanner')}
+            {qrLogin.isPending
+              ? t('login.qrSigningIn')
+              : isTouch
+                ? t('login.scannerShort')
+                : t('login.scanner')}
           </span>
         </Button>
-      ) : null}
+      </div>
 
       <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
         <Separator className="flex-1" />
