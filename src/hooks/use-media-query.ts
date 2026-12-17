@@ -20,3 +20,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** Phones and tablets: the primary pointer is a finger. */
 export const useIsTouch = () => useMediaQuery('(pointer: coarse)');
+
+/** Laptops and desktops: a mouse or touchpad and a screen at least 1024 px wide (Tailwind `lg`). */
+export const useIsLaptop = () => useMediaQuery('(pointer: fine) and (min-width: 1024px)');

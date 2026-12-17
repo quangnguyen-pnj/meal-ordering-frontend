@@ -45,11 +45,15 @@ function scan(text: string, gapMs = 5) {
   }
 }
 
-const touchScreen = (touch: boolean) =>
+/** The media queries a device answers: a phone or tablet, or a laptop (fine pointer, >= 1024 px). */
+const device = (kind: 'phone' | 'laptop') =>
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
-      matches: touch && query === '(pointer: coarse)',
+      matches:
+        kind === 'phone'
+          ? query === '(pointer: coarse)'
+          : query === '(pointer: fine) and (min-width: 1024px)',
       media: query,
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
@@ -106,17 +110,38 @@ describe('LoginForm with a USB scanner', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('shows the scanner hint on a laptop, without a camera button', () => {
-    touchScreen(false);
+  it('shows the scanner option on a laptop, without a camera button', () => {
+    device('laptop');
     wrap(<LoginForm />);
+    expect(
+      screen.getByRole('button', { name: 'Đăng nhập với mã QR (dùng máy quét)' }),
+    ).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Quét mã QR' })).not.toBeInTheDocument();
   });
 
-  it('offers the camera on phones and tablets', () => {
-    touchScreen(true);
+  it('shows the scan being signed in on the scanner option', async () => {
+    device('laptop');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    wrap(<LoginForm />);
+    scan(QR);
+    expect(
+      await screen.findByRole('button', { name: 'Đang đăng nhập bằng mã QR…' }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: 'Đăng nhập với mã QR (dùng máy quét)' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers the camera on phones and tablets, without the scanner option', () => {
+    device('phone');
     wrap(<LoginForm />);
     expect(screen.getByRole('button', { name: 'Quét mã QR' })).toBeInTheDocument();
-    // expect(screen.queryByText(/Có máy quét\?/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Đăng nhập với mã QR (dùng máy quét)' }),
+    ).not.toBeInTheDocument();
   });
 });
 
