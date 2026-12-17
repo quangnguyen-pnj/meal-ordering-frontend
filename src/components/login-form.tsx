@@ -1,6 +1,6 @@
 'use client';
 
-import { LogIn, QrCode } from 'lucide-react';
+import { LoaderCircle, LogIn, QrCode, ScanQrCode } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PinLoginSchema, type PinLoginInput } from '@meal/shared';
 import type { SessionUser } from '@/lib/api-types';
@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { QrScannerDialog } from '@/components/qr-scanner-dialog';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { PinInput } from '@/components/ui/pin-input';
 import { Separator } from '@/components/ui/separator';
 import { useKeyboardWedgeScanner } from '@/hooks/use-keyboard-wedge-scanner';
-import { useIsTouch } from '@/hooks/use-media-query';
+import { useIsLaptop, useIsTouch } from '@/hooks/use-media-query';
 import { ApiError, api } from '@/lib/api';
 import { isLoginQrText } from '@/lib/login-qr';
 import { formatVnTime, safeNextPath } from '@/lib/utils';
@@ -72,6 +73,9 @@ export function LoginForm() {
   });
 
   const isTouch = useIsTouch();
+  // Laptops show the USB scanner option; a scan works on any device, the option only explains it
+  // and shows the sign-in in progress.
+  const isLaptop = useIsLaptop();
   const [cameraOpen, setCameraOpen] = useState(false);
 
   function signInWithQr(text: string) {
@@ -102,7 +106,8 @@ export function LoginForm() {
     <div className="flex flex-col gap-5">
       {ssoFailed ? <Alert variant="destructive">{t('login.ssoFailed')}</Alert> : null}
 
-      {qrLogin.isPending ? (
+      {/* On a laptop the scanner option shows the sign-in in progress itself. */}
+      {qrLogin.isPending && !isLaptop ? (
         <Alert role="status">{t('login.qrSigningIn')}</Alert>
       ) : qrLogin.isError ? (
         <Alert variant="destructive" role="alert">
@@ -134,6 +139,33 @@ export function LoginForm() {
           {t('login.scanQr')}
         </Button>
       )}
+
+      {isLaptop ? (
+        // Nothing to start: the page listens for the scanner all the time. A click only says so.
+        <Button
+          type="button"
+          variant="outline"
+          // Busy, the label is the status: keep it readable rather than faded like a disabled button.
+          className="w-full aria-busy:opacity-100"
+          onClick={() => toast.success(t('login.scannerReady'))}
+          disabled={qrLogin.isPending}
+          aria-busy={qrLogin.isPending || undefined}
+        >
+          {qrLogin.isPending ? (
+            <LoaderCircle
+              size={18}
+              strokeWidth={2.25}
+              className="animate-spin text-primary"
+              aria-hidden
+            />
+          ) : (
+            <ScanQrCode size={18} strokeWidth={2.25} className="text-primary" aria-hidden />
+          )}
+          <span role="status">
+            {qrLogin.isPending ? t('login.qrSigningIn') : t('login.scanner')}
+          </span>
+        </Button>
+      ) : null}
 
       <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
         <Separator className="flex-1" />

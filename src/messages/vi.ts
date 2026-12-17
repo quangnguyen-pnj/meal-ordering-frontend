@@ -1050,7 +1050,8 @@ export const vi = {
     lockedUntil: 'Tài khoản tạm khóa do nhập sai nhiều lần. Thử lại sau {time}.',
     help: 'Quên mã PIN? Liên hệ quản trị bộ phận hoặc phòng Hành chánh để được cấp lại.',
     scanQr: 'Quét mã QR',
-    scannerHint: 'Có máy quét? Quét thẻ QR đăng nhập lúc nào cũng được, không cần bấm vào đâu.',
+    scanner: 'Đăng nhập với mã QR (dùng máy quét)',
+    scannerReady: 'Hệ thống tự nhận diện khi quét QR với máy quét',
     qrSigningIn: 'Đang đăng nhập bằng mã QR…',
   },
   qrScanner: {
