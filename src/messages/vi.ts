@@ -1051,6 +1051,7 @@ export const vi = {
     help: 'Quên mã PIN? Liên hệ quản trị bộ phận hoặc phòng Hành chánh để được cấp lại.',
     scanQr: 'Quét mã QR',
     scanner: 'Đăng nhập với mã QR (dùng máy quét)',
+    scannerShort: 'Dùng máy quét',
     scannerReady: 'Hệ thống tự nhận diện khi quét QR với máy quét',
     qrSigningIn: 'Đang đăng nhập bằng mã QR…',
   },
