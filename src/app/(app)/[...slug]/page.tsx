@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { findNavItem, isNavItemVisible } from '@/lib/nav';
+import { findNavItem, isNavItemVisible, usesEmployeeShell } from '@/lib/nav';
 import { getSession } from '@/lib/server-api';
 import { t } from '@/messages';
 
@@ -19,7 +19,7 @@ export default async function PlaceholderPage({ params }: { params: Promise<{ sl
 
   const user = await getSession();
   if (!user || !isNavItemVisible(item, user.roles)) {
-    if (user?.shared) redirect('/meals');
+    if (user && usesEmployeeShell(user)) redirect('/meals');
     return <Alert variant="destructive">{t('placeholder.forbidden')}</Alert>;
   }
 

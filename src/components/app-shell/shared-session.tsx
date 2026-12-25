@@ -13,17 +13,20 @@ import { useKeyboardWedgeScanner } from '@/hooks/use-keyboard-wedge-scanner';
 import { ApiError, api } from '@/lib/api';
 import { t } from '@/messages';
 
-export type SharedSettings = NonNullable<SessionUser['shared']>;
+export type AutoSignOut = NonNullable<SessionUser['autoSignOut']>;
 
 interface SessionControls {
-  /** Set for a QR session on a shared tablet or laptop (CR 2026-12-25); null otherwise. */
-  shared: SharedSettings | null;
+  /**
+   * Set when the session signs out by itself (CR 2026-12-25): QR sessions and employees without an
+   * admin role; null for admins.
+   */
+  autoSignOut: AutoSignOut | null;
   /** Ends the session here and goes back to the scan screen. */
   signOut: () => Promise<void>;
 }
 
 const Context = createContext<SessionControls>({
-  shared: null,
+  autoSignOut: null,
   signOut: () => Promise.resolve(),
 });
 
@@ -41,8 +44,9 @@ const WARN_MS = 15_000;
  * CR 2026-12-25, for every signed-in screen:
  * - a login QR scanned while someone is signed in signs the scanned person in (the scanner sends
  *   Enter, which never reaches a focused button); the same person keeps their screen and edits;
- * - in a shared (QR) session, the idle timer: a warning in the last 15 seconds, then sign-out, and a
- *   heartbeat to the API while the person uses the screen without calling it.
+ * - in a session that signs out by itself (QR, or an employee without an admin role), the idle
+ *   timer: a warning in the last 15 seconds, then sign-out, and a heartbeat to the API while the
+ *   person uses the screen without calling it.
  */
 export function SessionControlsProvider({
   user,
@@ -54,7 +58,7 @@ export function SessionControlsProvider({
   const router = useRouter();
   const qc = useQueryClient();
   const unsaved = useUnsavedChanges();
-  const shared = user.shared ?? null;
+  const autoSignOut = user.autoSignOut ?? null;
   const [switching, setSwitching] = useState(false);
   const lastBeat = useRef(0);
 
@@ -114,14 +118,14 @@ export function SessionControlsProvider({
   }, [leave]);
 
   const { secondsLeft } = useIdleTimer({
-    idleMs: (shared?.idleSeconds ?? 0) * 1000,
+    idleMs: (autoSignOut?.idleSeconds ?? 0) * 1000,
     warnMs: WARN_MS,
     onExpire: () => void signOut(),
     onActivity,
-    enabled: shared !== null,
+    enabled: autoSignOut !== null,
   });
 
-  const value = useMemo(() => ({ shared, signOut }), [shared, signOut]);
+  const value = useMemo(() => ({ autoSignOut, signOut }), [autoSignOut, signOut]);
 
   return (
     <Context.Provider value={value}>

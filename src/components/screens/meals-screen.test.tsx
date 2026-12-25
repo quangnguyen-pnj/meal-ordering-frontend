@@ -8,7 +8,7 @@ import { MealsScreen } from './meals-screen';
 // CR 2026-12-25: "Đặt cơm", today and the week on one screen.
 
 const controls = vi.hoisted(() => ({
-  shared: null as { idleSeconds: number; successSeconds: number } | null,
+  autoSignOut: null as { idleSeconds: number; successSeconds: number } | null,
   signOut: vi.fn(async () => undefined),
 }));
 vi.mock('@/components/app-shell/shared-session', () => ({
@@ -17,7 +17,7 @@ vi.mock('@/components/app-shell/shared-session', () => ({
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  controls.shared = null;
+  controls.autoSignOut = null;
   controls.signOut.mockClear();
 });
 
@@ -195,7 +195,7 @@ describe('MealsScreen', () => {
   });
 
   it('a shared session signs out by itself after the success screen', async () => {
-    controls.shared = { idleSeconds: 120, successSeconds: 1 };
+    controls.autoSignOut = { idleSeconds: 120, successSeconds: 1 };
     stubApi(week([day('2026-12-28'), day('2026-12-29')]));
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Chọn 1 suất [Mặn] Cơm gà' }));

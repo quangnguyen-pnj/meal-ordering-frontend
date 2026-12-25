@@ -4,7 +4,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useIdleTimer } from '@/hooks/use-idle-timer';
 import { SessionControlsProvider } from './shared-session';
-import { SharedShell } from './shared-shell';
+import { EmployeeShell } from './employee-shell';
 import { UnsavedChangesProvider } from './unsaved-changes';
 
 // CR 2026-12-25: a QR session on a shared tablet or laptop.
@@ -35,7 +35,8 @@ const user = (over: Partial<SessionUser> = {}): SessionUser => ({
   mealUnitId: 'mu',
   deptAdminOrgUnitIds: [],
   pinMustChange: false,
-  shared: { idleSeconds: 120, successSeconds: 8 },
+  signedInWithQr: true,
+  autoSignOut: { idleSeconds: 120, successSeconds: 8 },
   ...over,
 });
 
@@ -57,9 +58,9 @@ const mount = (who: SessionUser) =>
     <QueryClientProvider client={new QueryClient()}>
       <UnsavedChangesProvider>
         <SessionControlsProvider user={who}>
-          <SharedShell user={who} banners={[]}>
+          <EmployeeShell user={who} banners={[]}>
             <p>screen</p>
-          </SharedShell>
+          </EmployeeShell>
         </SessionControlsProvider>
       </UnsavedChangesProvider>
     </QueryClientProvider>,
@@ -76,6 +77,27 @@ describe('shared session', () => {
     expect(screen.getByText('PNJP000070')).toBeVisible();
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(links).toEqual(['/meals', '/team', '/history']);
+    expect(screen.getByRole('button', { name: 'Xong, đăng xuất' })).toBeVisible();
+  });
+
+  it('a QR session has no "Mã QR đăng nhập" button: the device is shared', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"items":[]}', { status: 200 })),
+    );
+    mount(user());
+    expect(screen.queryByRole('button', { name: 'Mã QR đăng nhập' })).toBeNull();
+  });
+
+  it('an employee signed in with the PIN gets the same tabs, plus their own QR', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{"items":[]}', { status: 200 })),
+    );
+    mount(user({ signedInWithQr: false }));
+    const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/meals', '/team', '/history']);
+    expect(screen.getByRole('button', { name: 'Mã QR đăng nhập' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Xong, đăng xuất' })).toBeVisible();
   });
 
