@@ -38,6 +38,10 @@ export const SETTING_DEFINITIONS = {
   'delivery.confirmDeadline': { schema: TimeOfDaySchema, default: '15:00' }, // BR-51
   'pin.maxAttempts': { schema: PositiveInt, default: 5 }, // PIN sign-in
   'pin.lockMinutes': { schema: PositiveInt, default: 15 }, // PIN sign-in
+  // CR 2026-12-25: a QR session (shared tablet or laptop) signs out when idle, and after the
+  // success screen.
+  'session.sharedIdleSeconds': { schema: z.number().int().min(30).max(3600), default: 120 },
+  'session.sharedSuccessSeconds': { schema: z.number().int().min(3).max(60), default: 8 },
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

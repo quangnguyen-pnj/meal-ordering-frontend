@@ -8,7 +8,7 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 /** Only same-site paths are valid post-login destinations (blocks open redirects). */
-export function safeNextPath(next: string | null | undefined, fallback = '/today'): string {
+export function safeNextPath(next: string | null | undefined, fallback = '/meals'): string {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) {
     return fallback;
   }

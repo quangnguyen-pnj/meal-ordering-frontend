@@ -32,6 +32,17 @@ export const SessionUserSchema = z.object({
   /** Org nodes a DEPT_ADMIN manages (including their children). */
   deptAdminOrgUnitIds: z.array(z.string()),
   pinMustChange: z.boolean(),
+  /**
+   * CR 2026-12-25: set for a session signed in with a login QR (a shared tablet or laptop): it has
+   * the employee role only and signs out when idle. Null (or absent) otherwise.
+   */
+  shared: z
+    .object({
+      idleSeconds: z.number().int().positive(),
+      successSeconds: z.number().int().positive(),
+    })
+    .nullable()
+    .default(null),
 });
 export type SessionUser = z.infer<typeof SessionUserSchema>;
 

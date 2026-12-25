@@ -68,7 +68,7 @@ export function ChangePinForm({ forced }: { forced: boolean }) {
     mutationFn: (v: FormValues) =>
       api.post('/auth/pin/change', { currentPin: v.currentPin, newPin: v.newPin }),
     onSuccess: () => {
-      router.replace('/today');
+      router.replace('/meals');
       router.refresh();
     },
   });

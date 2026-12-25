@@ -81,7 +81,7 @@ export function toBanners(views: readonly BannerView[]): Banner[] {
       dismissId: b.notificationId,
       // BR-14: a removed dish has to be reselected on the week screen before the lock.
       ...(type === 'MENU_DISH_REMOVED'
-        ? { action: { href: '/week', label: t('banners.reselect') } }
+        ? { action: { href: '/meals', label: t('banners.reselect') } }
         : {}),
     };
   });

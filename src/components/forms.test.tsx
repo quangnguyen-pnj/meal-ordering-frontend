@@ -53,13 +53,13 @@ describe('LoginForm', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/change-pin'));
   });
 
-  it('sends a normal user to /today', async () => {
+  it('sends a normal user to /meals', async () => {
     reply(200, { user: { pinMustChange: false } });
     wrap(<LoginForm />);
     await userEvent.type(screen.getByLabelText('Mã nhân viên'), 'PNJP000001');
     await userEvent.type(screen.getByLabelText('Mã PIN (6 chữ số)'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/today'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/meals'));
   });
 
   it("drops the previous person's cached data on sign-in", async () => {
@@ -74,7 +74,7 @@ describe('LoginForm', () => {
     await userEvent.type(screen.getByLabelText('Mã nhân viên'), 'PNJP000001');
     await userEvent.type(screen.getByLabelText('Mã PIN (6 chữ số)'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/today'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/meals'));
     expect(client.getQueryData(['/registrations/me/week', null])).toBeUndefined();
   });
 
@@ -134,11 +134,11 @@ describe('ChangePinForm', () => {
     expect(await screen.findByText('Mã PIN mới phải khác mã PIN hiện tại.')).toBeInTheDocument();
   });
 
-  it('posts only the current and new PIN, then goes to /today', async () => {
+  it('posts only the current and new PIN, then goes to /meals', async () => {
     reply(204);
     wrap(<ChangePinForm forced />);
     await fill('123456', '654321', '654321');
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/today'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/meals'));
     const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toEqual({ currentPin: '123456', newPin: '654321' });
   });

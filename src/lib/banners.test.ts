@@ -59,7 +59,7 @@ describe('banners', () => {
     );
   });
 
-  it('BR-14: a removed-dish notice links to the week screen to reselect', () => {
+  it('BR-14: a removed-dish notice links to "Đặt cơm" to reselect', () => {
     const [b] = toBanners([
       {
         id: 'notification:n3',
@@ -70,7 +70,7 @@ describe('banners', () => {
         params: { date: '2027-03-01', dish: 'Mặn Cá kho tộ', lockTime: '08:00' },
       },
     ]);
-    expect(b!.action).toEqual({ href: '/week', label: 'Chọn lại món' });
+    expect(b!.action).toEqual({ href: '/meals', label: 'Chọn lại món' });
   });
 
   it('BR-34: a failed attendance sync and a held cutoff point the HC admin to /admin/today', () => {

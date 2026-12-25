@@ -1,10 +1,6 @@
-import { ScreenGuard } from '@/components/screen-guard';
-import { WeekRegistrationScreen } from '@/components/screens/week-registration-screen';
+import { redirect } from 'next/navigation';
 
+/** CR 2026-12-25: the weekly registration is part of "Đặt cơm". Old links and bookmarks land there. */
 export default function WeekPage() {
-  return (
-    <ScreenGuard href="/week">
-      <WeekRegistrationScreen />
-    </ScreenGuard>
-  );
+  redirect('/meals');
 }

@@ -1,6 +1,6 @@
 import { CalendarDays, Construction } from 'lucide-react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +19,7 @@ export default async function PlaceholderPage({ params }: { params: Promise<{ sl
 
   const user = await getSession();
   if (!user || !isNavItemVisible(item, user.roles)) {
+    if (user?.shared) redirect('/meals');
     return <Alert variant="destructive">{t('placeholder.forbidden')}</Alert>;
   }
 
@@ -35,9 +36,9 @@ export default async function PlaceholderPage({ params }: { params: Promise<{ sl
             <p className="text-sm text-muted-foreground">{t('placeholder.body')}</p>
           </div>
         </div>
-        {item.href !== '/week' ? (
+        {item.href !== '/meals' ? (
           <Button asChild variant="outline">
-            <Link href="/week">
+            <Link href="/meals">
               <CalendarDays className="h-4 w-4" aria-hidden />
               {t('placeholder.goToWeek')}
             </Link>

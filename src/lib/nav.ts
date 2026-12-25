@@ -4,7 +4,6 @@ import {
   BookOpen,
   Building2,
   CalendarCheck,
-  CalendarDays,
   ClipboardCheck,
   ClipboardList,
   Database,
@@ -39,19 +38,12 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   // MINE
+  // CR 2026-12-25: today and the weekly registration are one screen, "Đặt cơm" (/today and /week
+  // redirect there).
   {
-    href: '/today',
+    href: '/meals',
     icon: CalendarCheck,
-    labelKey: 'nav.items.today',
-    group: 'mine',
-    action: 'menu.registerOwn',
-    phase: 'P2',
-    available: true,
-  },
-  {
-    href: '/week',
-    icon: CalendarDays,
-    labelKey: 'nav.items.week',
+    labelKey: 'nav.items.meals',
     group: 'mine',
     action: 'menu.registerOwn',
     phase: 'P2',

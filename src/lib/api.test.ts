@@ -56,10 +56,10 @@ describe('api fetch wrapper', () => {
 describe('utils', () => {
   it('only accepts same-site post-login paths', () => {
     expect(safeNextPath('/admin/menu')).toBe('/admin/menu');
-    expect(safeNextPath('//evil.example')).toBe('/today');
-    expect(safeNextPath('https://evil.example')).toBe('/today');
-    expect(safeNextPath('/\\evil.example')).toBe('/today');
-    expect(safeNextPath(null)).toBe('/today');
+    expect(safeNextPath('//evil.example')).toBe('/meals');
+    expect(safeNextPath('https://evil.example')).toBe('/meals');
+    expect(safeNextPath('/\\evil.example')).toBe('/meals');
+    expect(safeNextPath(null)).toBe('/meals');
   });
 
   it('formats an instant as Vietnam time', () => {

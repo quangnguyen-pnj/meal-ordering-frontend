@@ -31,7 +31,7 @@ describe('settings (plan 6.4)', () => {
   });
 
   it('holds the 17 keys of plan 6.4 and close.autoFinalizeAt', () => {
-    expect(SETTING_KEYS).toHaveLength(18);
+    expect(SETTING_KEYS).toHaveLength(20);
     expect(isSettingKey('pin.maxAttempts')).toBe(true);
     expect(isSettingKey('nope')).toBe(false);
   });

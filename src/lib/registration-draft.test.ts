@@ -113,3 +113,43 @@ describe('forecast grid', () => {
     expect(grid.total).toBe(1);
   });
 });
+
+describe('review and rebase (CR 2026-12-25)', () => {
+  it('tags a changed day as new, changed or removed', async () => {
+    const { dayChange } = await import('./registration-draft');
+    const empty = day('2026-12-28', [
+      ['a', 'MAN', 0],
+      ['b', 'CHAY', 0],
+    ]);
+    const one = day('2026-12-29', [
+      ['a', 'MAN', 1],
+      ['b', 'CHAY', 0],
+    ]);
+    expect(dayChange(empty, { '2026-12-28': { a: 1, b: 0 } })).toBe('NEW');
+    expect(dayChange(one, { '2026-12-29': { a: 1, b: 1 } })).toBe('CHANGED');
+    expect(dayChange(one, { '2026-12-29': { a: 0, b: 0 } })).toBe('REMOVED');
+  });
+
+  it('"Không đặt cơm" sets every dish of the day to 0', async () => {
+    const { clearDay } = await import('./registration-draft');
+    const one = day('2026-12-29', [
+      ['a', 'MAN', 2],
+      ['b', 'CHAY', 1],
+    ]);
+    expect(clearDay({ '2026-12-29': { a: 2, b: 1 } }, one)['2026-12-29']).toEqual({ a: 0, b: 0 });
+  });
+
+  it('after 409 DAY_LOCKED keeps the edits of open days and shows what is stored on locked ones', async () => {
+    const { rebaseDraft } = await import('./registration-draft');
+    const locked = day('2026-12-28', [['a', 'MAN', 1]], 'LOCKED');
+    const open = day('2026-12-29', [
+      ['b', 'MAN', 0],
+      ['c', 'CHAY', 0],
+    ]);
+    const previous = { '2026-12-28': { a: 3 }, '2026-12-29': { b: 2, gone: 1 } };
+    expect(rebaseDraft([locked, open], previous, ['2026-12-28', '2026-12-29'])).toEqual({
+      '2026-12-28': { a: 1 },
+      '2026-12-29': { b: 2, c: 0 },
+    });
+  });
+});

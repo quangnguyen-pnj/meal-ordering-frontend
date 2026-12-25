@@ -41,6 +41,8 @@ const EDITOR: Record<SettingKey, Editor> = {
   'delivery.confirmDeadline': 'time',
   'pin.maxAttempts': 'number',
   'pin.lockMinutes': 'number',
+  'session.sharedIdleSeconds': 'number',
+  'session.sharedSuccessSeconds': 'number',
 };
 
 const GROUPS: Array<{ key: keyof typeof vi.settings.groups; keys: SettingKey[] }> = [
@@ -71,6 +73,7 @@ const GROUPS: Array<{ key: keyof typeof vi.settings.groups; keys: SettingKey[] }
     ],
   },
   { key: 'pin', keys: ['pin.maxAttempts', 'pin.lockMinutes'] },
+  { key: 'shared', keys: ['session.sharedIdleSeconds', 'session.sharedSuccessSeconds'] },
 ];
 
 const weekdayName = (n: number) => vi.weekdays[n as keyof typeof vi.weekdays];
