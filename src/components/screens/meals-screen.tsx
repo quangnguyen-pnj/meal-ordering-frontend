@@ -67,7 +67,7 @@ function defaultDay(days: readonly MyDayView[], today: string | null): MyDayView
  */
 export function MealsScreen() {
   const qc = useQueryClient();
-  const { shared, signOut } = useSessionControls();
+  const { autoSignOut, signOut } = useSessionControls();
   const { confirmLeave } = useUnsavedChanges();
 
   const [weekStart, setWeekStart] = useState<string | null>(null);
@@ -169,8 +169,8 @@ export function MealsScreen() {
     return (
       <SuccessView
         result={saved}
-        successSeconds={shared?.successSeconds ?? null}
-        onDone={() => (shared ? void signOut() : setSaved(null))}
+        successSeconds={autoSignOut?.successSeconds ?? null}
+        onDone={() => (autoSignOut ? void signOut() : setSaved(null))}
         onContinue={() => setSaved(null)}
       />
     );

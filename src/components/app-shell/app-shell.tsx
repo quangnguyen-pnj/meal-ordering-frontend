@@ -19,12 +19,12 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { visibleNav, type NavItem } from '@/lib/nav';
+import { usesEmployeeShell, visibleNav, type NavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { t, vi } from '@/messages';
 import { BannerArea } from './banner-area';
 import { SessionControlsProvider, useSessionControls } from './shared-session';
-import { SharedShell } from './shared-shell';
+import { EmployeeShell } from './employee-shell';
 import { UnsavedChangesProvider, useGuardedNavigate, useUnsavedChanges } from './unsaved-changes';
 
 /** Below this width (tablet and phone) the menu is a drawer; from here up it is a sidebar. */
@@ -320,10 +320,10 @@ export function AppShell({
   return (
     <UnsavedChangesProvider>
       <SessionControlsProvider user={user}>
-        {user.shared ? (
-          <SharedShell user={user} banners={banners}>
+        {usesEmployeeShell(user) ? (
+          <EmployeeShell user={user} banners={banners}>
             {children}
-          </SharedShell>
+          </EmployeeShell>
         ) : (
           <StandardShell user={user} banners={banners}>
             {children}

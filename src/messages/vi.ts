@@ -1059,7 +1059,7 @@ export const vi = {
       attendance: 'Chấm công',
       close: 'Chốt số và giao nhận',
       pin: 'Mã PIN',
-      shared: 'Máy dùng chung (đăng nhập bằng mã QR)',
+      shared: 'Tự đăng xuất (tài khoản nhân viên, không có quyền quản trị)',
     },
     keys: {
       'registration.close': 'Hạn đăng ký tuần (giờ cuối cùng còn nhận)',

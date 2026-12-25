@@ -218,6 +218,18 @@ export function visibleNav(roles: readonly Role[]): Record<NavGroup, NavItem[]> 
   };
 }
 
+/**
+ * CR 2026-12-25: the tab layout without a sidebar (EmployeeShell) for every session that holds the
+ * employee role only, a QR session always (its roles are cut to EMPLOYEE by the API) and an
+ * employee signed in with the PIN or SSO; admins keep the sidebar.
+ */
+export function usesEmployeeShell(user: {
+  roles: readonly Role[];
+  signedInWithQr?: boolean;
+}): boolean {
+  return Boolean(user.signedInWithQr) || user.roles.every((role) => role === 'EMPLOYEE');
+}
+
 export function findNavItem(pathname: string): NavItem | undefined {
   return NAV_ITEMS.find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
 }

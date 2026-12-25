@@ -32,11 +32,14 @@ export const SessionUserSchema = z.object({
   /** Org nodes a DEPT_ADMIN manages (including their children). */
   deptAdminOrgUnitIds: z.array(z.string()),
   pinMustChange: z.boolean(),
+  /** CR 2026-12-25: signed in with a login QR (a shared device): the employee role only. */
+  signedInWithQr: z.boolean().default(false),
   /**
-   * CR 2026-12-25: set for a session signed in with a login QR (a shared tablet or laptop): it has
-   * the employee role only and signs out when idle. Null (or absent) otherwise.
+   * CR 2026-12-25: set when the web signs out by itself, after the idle limit and after the
+   * success screen: every QR session, and a PIN or SSO session of an employee without an admin
+   * role. Null (or absent) otherwise.
    */
-  shared: z
+  autoSignOut: z
     .object({
       idleSeconds: z.number().int().positive(),
       successSeconds: z.number().int().positive(),

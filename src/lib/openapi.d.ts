@@ -1490,6 +1490,12 @@ export interface components {
             lastLeaveSync: components["schemas"]["SyncRunSummary"] | null;
             servingDay: boolean;
         };
+        AutoSignOut: {
+            /** Format: int32 */
+            idleSeconds: number;
+            /** Format: int32 */
+            successSeconds: number;
+        };
         BannerView: {
             id: string;
             /** @enum {string} */
@@ -2479,6 +2485,7 @@ export interface components {
             view: components["schemas"]["MyWeekView"];
         };
         SessionUser: {
+            autoSignOut: components["schemas"]["AutoSignOut"] | null;
             deptAdminOrgUnitIds: string[];
             email: string | null;
             employeeCode: string;
@@ -2488,7 +2495,7 @@ export interface components {
             name: string;
             pinMustChange: boolean;
             roles: ("EMPLOYEE" | "DEPT_ADMIN" | "HC_ADMIN" | "SYS_ADMIN")[];
-            shared: components["schemas"]["SharedSession"] | null;
+            signedInWithQr: boolean;
         };
         SetClockBody: {
             at: string;
@@ -2499,12 +2506,6 @@ export interface components {
             /** Format: date-time */
             updatedAt: string | null;
             value: unknown;
-        };
-        SharedSession: {
-            /** Format: int32 */
-            idleSeconds: number;
-            /** Format: int32 */
-            successSeconds: number;
         };
         Skipped: {
             employeeCode: string;

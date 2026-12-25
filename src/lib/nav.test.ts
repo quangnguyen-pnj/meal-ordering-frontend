@@ -1,6 +1,6 @@
 import type { Role } from '@meal/shared';
 import { describe, expect, it } from 'vitest';
-import { NAV_ITEMS, findNavItem, visibleNav } from './nav';
+import { NAV_ITEMS, findNavItem, usesEmployeeShell, visibleNav } from './nav';
 
 const hrefs = (roles: Role[], group: 'mine' | 'admin' | 'masterdata') =>
   visibleNav(roles)[group].map((i) => i.href);
@@ -90,5 +90,21 @@ describe('role-based navigation (plan section 3 matrix)', () => {
       '/admin/employees',
       '/admin/settings',
     ]);
+  });
+});
+
+describe('which frame a session gets (CR 2026-12-25)', () => {
+  it('an employee gets the tab layout however they sign in; admins keep the sidebar', () => {
+    expect(usesEmployeeShell({ roles: ['EMPLOYEE'], signedInWithQr: false })).toBe(true);
+    expect(usesEmployeeShell({ roles: ['EMPLOYEE'], signedInWithQr: true })).toBe(true);
+    expect(usesEmployeeShell({ roles: ['EMPLOYEE', 'DEPT_ADMIN'], signedInWithQr: false })).toBe(
+      false,
+    );
+    expect(usesEmployeeShell({ roles: ['EMPLOYEE', 'HC_ADMIN'], signedInWithQr: false })).toBe(
+      false,
+    );
+    expect(usesEmployeeShell({ roles: ['EMPLOYEE', 'SYS_ADMIN'], signedInWithQr: false })).toBe(
+      false,
+    );
   });
 });

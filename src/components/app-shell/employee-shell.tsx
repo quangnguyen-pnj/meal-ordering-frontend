@@ -1,11 +1,13 @@
 'use client';
 
 import type { BannerView, SessionUser } from '@/lib/api-types';
-import { LogOut } from 'lucide-react';
+import { LogOut, QrCode } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useSessionControls } from '@/components/app-shell/shared-session';
 import { useGuardedNavigate, useUnsavedChanges } from '@/components/app-shell/unsaved-changes';
+import { LoginQrDialog } from '@/components/login-qr-dialog';
 import { Button } from '@/components/ui/button';
 import { visibleNav } from '@/lib/nav';
 import { cn } from '@/lib/utils';
@@ -19,11 +21,14 @@ function initial(name: string): string {
 }
 
 /**
- * CR 2026-12-25: the frame of a shared (QR) session on a unit's tablet or a shared laptop. No
- * sidebar and no admin screens: who is signed in, the three employee screens as large tabs, and
- * "Xong", which signs out for the next person. The same on tablets and laptops, only wider.
+ * CR 2026-12-25: the frame of every session that holds the employee role only: a QR session on a
+ * unit's tablet or a shared laptop, and an employee signed in with the PIN or SSO, so a worker sees
+ * the same screen however they sign in. No sidebar: who is signed in, the three employee screens as
+ * large tabs, and "Xong", which signs out for the next person. A PIN or SSO session also gets
+ * "Mã QR đăng nhập" (a QR session does not: that QR was just scanned, and the device is shared).
+ * The same on tablets and laptops, only wider. Admin sessions keep the sidebar (StandardShell).
  */
-export function SharedShell({
+export function EmployeeShell({
   user,
   banners,
   children,
@@ -38,6 +43,7 @@ export function SharedShell({
   const { confirmLeave } = useUnsavedChanges();
   const guard = useGuardedNavigate((href) => router.push(href));
   const tabs = visibleNav(user.roles).mine;
+  const [qrOpen, setQrOpen] = useState(false);
 
   async function done() {
     if (await confirmLeave()) await signOut();
@@ -89,14 +95,22 @@ export function SharedShell({
             </ul>
           </nav>
 
-          <Button
-            className="col-start-2 row-start-1 lg:col-start-3"
-            onClick={() => void done()}
-            aria-label={t('shared.doneLabel')}
-          >
-            <LogOut className="h-4 w-4" aria-hidden />
-            {t('shared.done')}
-          </Button>
+          <div className="col-start-2 row-start-1 flex items-center gap-2 lg:col-start-3">
+            {user.signedInWithQr ? null : (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setQrOpen(true)}
+                aria-label={t('loginQr.menu')}
+              >
+                <QrCode className="h-4 w-4" aria-hidden />
+              </Button>
+            )}
+            <Button onClick={() => void done()} aria-label={t('shared.doneLabel')}>
+              <LogOut className="h-4 w-4" aria-hidden />
+              {t('shared.done')}
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -106,6 +120,9 @@ export function SharedShell({
         </div>
         {children}
       </main>
+      {user.signedInWithQr ? null : (
+        <LoginQrDialog open={qrOpen} onClose={() => setQrOpen(false)} subject={user} mode="own" />
+      )}
     </div>
   );
 }
