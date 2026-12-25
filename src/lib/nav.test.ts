@@ -9,7 +9,7 @@ const adminSide = (roles: Role[]) => [...hrefs(roles, 'admin'), ...hrefs(roles, 
 
 describe('role-based navigation (plan section 3 matrix)', () => {
   it('an employee only gets the "Mine" group', () => {
-    expect(hrefs(['EMPLOYEE'], 'mine')).toEqual(['/today', '/week', '/team', '/history']);
+    expect(hrefs(['EMPLOYEE'], 'mine')).toEqual(['/meals', '/team', '/history']);
     expect(adminSide(['EMPLOYEE'])).toEqual([]);
   });
 
@@ -75,8 +75,7 @@ describe('role-based navigation (plan section 3 matrix)', () => {
   it('marks only screens that exist as available; the rest show "Sắp có"', () => {
     const available = NAV_ITEMS.filter((i) => i.available).map((i) => i.href);
     expect(available).toEqual([
-      '/today',
-      '/week',
+      '/meals',
       '/team',
       '/history',
       '/admin/today',

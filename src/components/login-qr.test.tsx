@@ -71,11 +71,11 @@ describe('login QR text', () => {
 });
 
 describe('LoginForm with a USB scanner', () => {
-  it('signs in from a scan anywhere on the page and lands on /today', async () => {
+  it('signs in from a scan anywhere on the page and lands on /meals', async () => {
     reply(200, { user: { pinMustChange: false } });
     wrap(<LoginForm />);
     scan(QR);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/today'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/meals'));
     expect(fetch).toHaveBeenCalledWith(
       '/api/auth/qr/login',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ qrText: QR }) }),

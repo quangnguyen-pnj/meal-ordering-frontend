@@ -95,3 +95,41 @@ export function forecastGrid(days: readonly MyDayView[]): ForecastGrid {
     total: Object.values(dayTotals).reduce((s, n) => s + n, 0),
   };
 }
+
+export type DayChange = 'NEW' | 'CHANGED' | 'REMOVED';
+
+/** How a changed day differs from what is stored, for the review before saving (CR 2026-12-25). */
+export function dayChange(day: MyDayView, draft: Draft): DayChange {
+  const stored = day.items.reduce((s, i) => s + i.quantity, 0);
+  const next = dayTotal(draft, day.date);
+  if (stored === 0) return 'NEW';
+  if (next === 0) return 'REMOVED';
+  return 'CHANGED';
+}
+
+/** Every meal of the day from 0 again ("Không đặt cơm"). */
+export function clearDay(draft: Draft, day: MyDayView): Draft {
+  return { ...draft, [day.date]: Object.fromEntries(day.items.map((i) => [i.menuItemId, 0])) };
+}
+
+/**
+ * The stored week with the user's edits kept on the days that are still editable, after a save was
+ * refused because a day locked meanwhile (409 DAY_LOCKED). Locked days show what is stored.
+ */
+export function rebaseDraft(
+  days: readonly MyDayView[],
+  previous: Draft,
+  edited: readonly string[],
+) {
+  const base = draftFromDays(days);
+  for (const day of days) {
+    if (isEditable(day) && edited.includes(day.date) && previous[day.date]) {
+      const known = new Set(day.items.map((i) => i.menuItemId));
+      base[day.date] = Object.fromEntries(
+        Object.entries(previous[day.date]!).filter(([id]) => known.has(id)),
+      );
+      for (const id of known) base[day.date]![id] ??= 0;
+    }
+  }
+  return base;
+}

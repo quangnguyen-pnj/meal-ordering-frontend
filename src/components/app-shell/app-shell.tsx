@@ -19,11 +19,13 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { api } from '@/lib/api';
 import { visibleNav, type NavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { t, vi } from '@/messages';
 import { BannerArea } from './banner-area';
+import { SessionControlsProvider, useSessionControls } from './shared-session';
+import { SharedShell } from './shared-shell';
+import { UnsavedChangesProvider, useGuardedNavigate, useUnsavedChanges } from './unsaved-changes';
 
 /** Below this width (tablet and phone) the menu is a drawer; from here up it is a sidebar. */
 const DESKTOP_QUERY = '(min-width: 1024px)';
@@ -70,6 +72,8 @@ function NavLink({
   onNavigate: () => void;
 }) {
   const label = t(item.labelKey);
+  const router = useRouter();
+  const guard = useGuardedNavigate((href) => router.push(href));
   if (!item.available) {
     // Placeholder screens stay listed so people know they are coming, but are not links.
     return (
@@ -99,7 +103,10 @@ function NavLink({
   const link = (
     <Link
       href={item.href}
-      onClick={onNavigate}
+      onClick={(e) => {
+        guard(e, item.href);
+        onNavigate();
+      }}
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
@@ -296,6 +303,11 @@ function UserBlock({
   );
 }
 
+/**
+ * The frame of every signed-in screen. A QR session (CR 2026-12-25) gets the shared-device frame:
+ * employee screens only, "Xong" and the idle sign-out. Every session listens for a scanned login
+ * QR, which hands the device to the scanned person.
+ */
 export function AppShell({
   user,
   banners,
@@ -305,8 +317,35 @@ export function AppShell({
   banners: readonly BannerView[];
   children: React.ReactNode;
 }) {
+  return (
+    <UnsavedChangesProvider>
+      <SessionControlsProvider user={user}>
+        {user.shared ? (
+          <SharedShell user={user} banners={banners}>
+            {children}
+          </SharedShell>
+        ) : (
+          <StandardShell user={user} banners={banners}>
+            {children}
+          </StandardShell>
+        )}
+      </SessionControlsProvider>
+    </UnsavedChangesProvider>
+  );
+}
+
+function StandardShell({
+  user,
+  banners,
+  children,
+}: {
+  user: SessionUser;
+  banners: readonly BannerView[];
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
-  const router = useRouter();
+  const { signOut: endSession } = useSessionControls();
+  const { confirmLeave } = useUnsavedChanges();
   const [open, setOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const scrolled = useScrolled();
@@ -330,9 +369,7 @@ export function AppShell({
   ].filter((g) => g.items.length > 0);
 
   async function signOut() {
-    await api.post('/auth/logout').catch(() => undefined);
-    router.replace('/login');
-    router.refresh();
+    if (await confirmLeave()) await endSession();
   }
 
   function showQr() {

@@ -7,8 +7,9 @@ const MAX_KEY_GAP_MS = 60;
 /**
  * Listens for a USB QR scanner in keyboard ("wedge") mode anywhere on the page: a fast burst of
  * keys that forms a login QR, ended by Enter or Tab. Works without focusing any field. The burst's
- * Enter is swallowed so it does not also submit a focused form; the caller clears any characters
- * the scanner typed into a focused field.
+ * Enter is swallowed so it does not also submit a focused form or press a focused button. From the
+ * eighth fast digit on, the keys are swallowed too (no person types eight digits that fast, and a
+ * PIN has six), so at most seven digits reach a focused field; the caller clears those.
  *
  * Timing uses the events' own timestamps, never the wall clock.
  */
@@ -44,6 +45,7 @@ export function useKeyboardWedgeScanner(onScan: (text: string) => void, enabled 
       if (event.key.length !== 1) return; // Shift and other non-printing keys
       buffer = fast ? buffer + event.key : event.key;
       if (buffer.length > 64) buffer = buffer.slice(-64);
+      if (fast && buffer.length >= 8 && /^\d+$/.test(buffer)) event.preventDefault();
     };
 
     // Capture phase: seen before a focused form handles the Enter.

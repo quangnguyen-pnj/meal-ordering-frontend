@@ -1,10 +1,6 @@
-import { ScreenGuard } from '@/components/screen-guard';
-import { TodayScreen } from '@/components/screens/today-screen';
+import { redirect } from 'next/navigation';
 
+/** CR 2026-12-25: today is part of "Đặt cơm". Old links and bookmarks land there. */
 export default function TodayPage() {
-  return (
-    <ScreenGuard href="/today">
-      <TodayScreen />
-    </ScreenGuard>
-  );
+  redirect('/meals');
 }

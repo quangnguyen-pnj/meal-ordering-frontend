@@ -916,6 +916,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/entra/callback": {
         parameters: {
             query?: never;
@@ -2472,6 +2488,7 @@ export interface components {
             name: string;
             pinMustChange: boolean;
             roles: ("EMPLOYEE" | "DEPT_ADMIN" | "HC_ADMIN" | "SYS_ADMIN")[];
+            shared: components["schemas"]["SharedSession"] | null;
         };
         SetClockBody: {
             at: string;
@@ -2482,6 +2499,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string | null;
             value: unknown;
+        };
+        SharedSession: {
+            /** Format: int32 */
+            idleSeconds: number;
+            /** Format: int32 */
+            successSeconds: number;
         };
         Skipped: {
             employeeCode: string;
@@ -4241,6 +4264,24 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["TodayPresence"];
                 };
+            };
+        };
+    };
+    activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

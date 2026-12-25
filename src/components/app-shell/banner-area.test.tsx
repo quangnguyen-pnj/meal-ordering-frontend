@@ -114,7 +114,7 @@ describe('BannerArea', () => {
     expect(box).toHaveTextContent('Bạn có 2 thông báo mới về thay đổi thực đơn.');
     expect(screen.queryByText(/được đổi thành/)).not.toBeVisible();
     // The removed dish still needs reselecting, so the summary keeps the shortcut.
-    expect(screen.getByRole('link', { name: 'Chọn lại món' })).toHaveAttribute('href', '/week');
+    expect(screen.getByRole('link', { name: 'Chọn lại món' })).toHaveAttribute('href', '/meals');
 
     await userEvent.click(screen.getByRole('button', { name: 'Xem chi tiết' }));
     const items = screen.getAllByRole('listitem');

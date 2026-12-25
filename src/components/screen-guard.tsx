@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { Alert } from '@/components/ui/alert';
 import { findNavItem, isNavItemVisible } from '@/lib/nav';
 import { getSession } from '@/lib/server-api';
@@ -11,6 +12,8 @@ export async function ScreenGuard({ href, children }: { href: string; children: 
   const item = findNavItem(href);
   const user = await getSession();
   if (!item || !user || !isNavItemVisible(item, user.roles)) {
+    // A shared (QR) session has the employee role only (CR 2026-12-25): it goes back to its meals.
+    if (user?.shared) redirect('/meals');
     return <Alert variant="destructive">{t('placeholder.forbidden')}</Alert>;
   }
   return <>{children}</>;
