@@ -26,7 +26,7 @@ function RoundButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-block transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4"
+      className="flex h-8 w-8 sm:h-11 sm:w-11  shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-block transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4"
     >
       {children}
     </button>
@@ -71,7 +71,9 @@ export function DishTile({
         />
         {item.type.name}
       </span>
+
       <span className="pr-7 text-sm font-semibold leading-snug">{name}</span>
+
       {item.replacedAfterClose ? (
         <span className="flex items-start gap-1 text-sm font-medium text-destructive">
           <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -97,12 +99,14 @@ export function DishTile({
             >
               <Minus aria-hidden />
             </RoundButton>
+
             <span
               className="whitespace-nowrap text-sm font-semibold tabular-nums"
               aria-live="polite"
             >
               {t('meals.portions', { count: quantity })}
             </span>
+
             <RoundButton
               label={t('meals.increase', { dish: item.displayName })}
               onClick={() => onChange(quantity + 1)}
