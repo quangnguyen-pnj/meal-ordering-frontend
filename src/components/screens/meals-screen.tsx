@@ -209,17 +209,21 @@ export function MealsScreen() {
         aria-labelledby="meals-register"
         className="flex flex-col gap-5 rounded-xl bg-card p-4 shadow-block sm:p-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1 mb-2">
             <h2 id="meals-register" className="text-base font-semibold">
               {t('meals.registerTitle')}
             </h2>
+
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               {shownWeek ? (
                 <span className="font-medium tabular-nums text-foreground">
                   {formatWeekRange(shownWeek)}
                 </span>
               ) : null}
+            </p>
+
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               {deadline ? (
                 <span className="flex items-center gap-1.5">
                   {published?.forecastTaken ? (
@@ -230,10 +234,11 @@ export function MealsScreen() {
                   {deadline}
                 </span>
               ) : null}
+
               {published?.forecastTaken ? (
                 <Button
                   variant="link"
-                  className="h-auto p-0 text-sm underline underline-offset-"
+                  className="h-auto p-0 text-sm underline"
                   onClick={() => setForecastOpen(true)}
                 >
                   <ClipboardList className="h-4 w-4" aria-hidden />
@@ -325,6 +330,7 @@ export function MealsScreen() {
               </>
             )}
           </p>
+
           <div className="flex flex-1 justify-end gap-2 sm:flex-none">
             {changed.length > 0 ? (
               <Button variant="outline" onClick={() => setDraft(draftFromDays(days))}>
@@ -397,6 +403,7 @@ function DayPanel({
         <h3 className="font-semibold">
           {t('meals.dayTitle', { weekday: weekdayName(day.date), date: formatDayMonth(day.date) })}
         </h3>
+
         <div className="flex items-center gap-3 text-sm font-medium">
           {locked ? (
             <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -409,6 +416,7 @@ function DayPanel({
               {t('meals.editableUntil', { lock: formatVnTime(day.lockAt) })}
             </span>
           ) : null}
+
           <span className="rounded-full bg-card px-3 py-1 font-semibold tabular-nums shadow-block">
             {t('meals.dayTotal', { count: total })}
           </span>
