@@ -162,13 +162,13 @@ export function SettingsScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
       <Card variant="page">
         <CardHeader>
           <CardTitle>{t('settings.title')}</CardTitle>
           <CardDescription>{t('settings.intro')}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6">
+        <CardContent className="flex flex-col gap-8">
           {list.isLoading ? <LoadingRows rows={6} /> : null}
           {GROUPS.map((group) => (
             <section key={group.key} className="flex flex-col gap-3">
@@ -273,6 +273,7 @@ function SettingRow({
           ) : null}
         </p>
       </div>
+
       <div className="flex flex-col gap-2 md:items-end">
         <div className="flex flex-wrap items-center gap-2">
           {editor === 'number' ? (
@@ -333,6 +334,7 @@ function SettingRow({
               ))}
             </div>
           )}
+
           {!isDefault ? (
             <Button variant="tertiary" size="sm" onClick={() => onChange(setting.defaultValue)}>
               <RotateCcw className="h-4 w-4" aria-hidden />
@@ -376,6 +378,7 @@ function SupplierCard() {
       <CardHeader>
         <CardTitle className="text-lg">{t('settings.supplierTitle')}</CardTitle>
       </CardHeader>
+
       <CardContent>
         {current ? (
           <form
@@ -385,7 +388,7 @@ function SupplierCard() {
               save.mutate(current);
             }}
           >
-            <div className="flex min-w-72 flex-1 flex-col gap-2">
+            <div className="flex min-w-0 flex-1 basis-72 flex-col gap-2">
               <Label htmlFor="supplier-name">{t('settings.supplierName')}</Label>
               <Input
                 id="supplier-name"
@@ -394,6 +397,7 @@ function SupplierCard() {
                 onChange={(e) => setDraft({ ...current, name: e.target.value })}
               />
             </div>
+
             <div className="flex w-48 flex-col gap-2">
               <Label htmlFor="supplier-price">{t('settings.unitPrice')}</Label>
               <Input
@@ -406,12 +410,14 @@ function SupplierCard() {
                 onChange={(e) => setDraft({ ...current, unitPrice: e.target.value })}
               />
             </div>
+
             <Button type="submit" disabled={!draft || save.isPending}>
               <Save className="h-4 w-4" aria-hidden />
               {save.isPending ? t('common.saving') : t('common.save')}
             </Button>
           </form>
         ) : null}
+
         {(save.error ?? supplier.error) ? (
           <Alert variant="destructive" className="mt-3">
             {apiErrorText(save.error ?? supplier.error)}
