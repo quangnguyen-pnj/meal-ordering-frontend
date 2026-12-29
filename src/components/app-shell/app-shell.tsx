@@ -23,6 +23,7 @@ import { usesEmployeeShell, visibleNav, type NavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { t, vi } from '@/messages';
 import { BannerArea } from './banner-area';
+import { pageWidth } from './page-width';
 import { SessionControlsProvider, useSessionControls } from './shared-session';
 import { EmployeeShell } from './employee-shell';
 import { UnsavedChangesProvider, useGuardedNavigate, useUnsavedChanges } from './unsaved-changes';
@@ -508,11 +509,19 @@ function StandardShell({
         </div>
         {/* The sticky account bar above already gives the page its top space on desktop. */}
         <main className="flex flex-1 flex-col gap-5 p-4 md:gap-6 md:px-8 md:pb-8 lg:pt-3 print:p-0">
-          {/* Paper forms (/admin/print) print the page content only. Takes no gap when there is no banner. */}
-          <div className="empty:hidden print:hidden">
-            <BannerArea userId={user.id} initial={banners} />
+          {/* Banners and page share one column, so their edges line up. */}
+          <div
+            className={cn(
+              'mx-auto pt-6 flex w-full flex-1 flex-col gap-5 md:gap-6 print:gap-0',
+              pageWidth(pathname),
+            )}
+          >
+            {/* Paper forms (/admin/print) print the page content only. Takes no gap when there is no banner. */}
+            <div className="empty:hidden print:hidden">
+              <BannerArea userId={user.id} initial={banners} />
+            </div>
+            {children}
           </div>
-          {children}
         </main>
       </div>
       <LoginQrDialog open={qrOpen} onClose={() => setQrOpen(false)} subject={user} mode="own" />

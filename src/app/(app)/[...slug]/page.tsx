@@ -24,7 +24,7 @@ export default async function PlaceholderPage({ params }: { params: Promise<{ sl
   }
 
   return (
-    <Card variant="page">
+    <Card variant="page" className="mx-auto w-full max-w-4xl">
       <CardHeader>
         <CardTitle>{t(item.labelKey)}</CardTitle>
       </CardHeader>
