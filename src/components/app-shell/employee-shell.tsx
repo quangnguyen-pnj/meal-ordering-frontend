@@ -13,6 +13,7 @@ import { visibleNav } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { t } from '@/messages';
 import { BannerArea } from './banner-area';
+import { pageWidth } from './page-width';
 
 /** Vietnamese names put the given name last, so the avatar shows its first letter. */
 function initial(name: string): string {
@@ -115,10 +116,12 @@ export function EmployeeShell({
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
-        <div className="empty:hidden print:hidden">
-          <BannerArea userId={user.id} initial={banners} />
+        <div className={cn('mx-auto flex w-full flex-1 flex-col gap-6', pageWidth(pathname))}>
+          <div className="empty:hidden print:hidden">
+            <BannerArea userId={user.id} initial={banners} />
+          </div>
+          {children}
         </div>
-        {children}
       </main>
       {user.signedInWithQr ? null : (
         <LoginQrDialog open={qrOpen} onClose={() => setQrOpen(false)} subject={user} mode="own" />
