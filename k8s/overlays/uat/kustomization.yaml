@@ -18,7 +18,7 @@ images:
   - name: meal-web
     newName: 192.168.5.28:5000/meal-web
     # "bootstrap" does not exist in the registry: the first release from CI replaces it.
-    newTag: uat-60dd347
+    newTag: uat-7c7e7c9
 
 configMapGenerator:
   - name: meal-web-config
