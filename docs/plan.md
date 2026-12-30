@@ -221,7 +221,7 @@ Four roles stack on one employee account: admins still order their own meals lik
 
 The UI is desktop-first for office staff, but dept-admin screens must work well on tablets from 768 px, because team tablet holders enter data for production workers. All UI copy is in Vietnamese; routes are in English.
 
-**Shared layout.** The navigation has a "Mine" group for everyone and an "Admin" group for users with an admin role. A banner area at the top shows warnings (menu not published, attendance sync failed, day not finalized).
+**Shared layout.** The navigation has a "Mine" group for everyone and an "Admin" group for users with an admin role. The bar at the top of every screen has one "Việc cần làm" button for HC admins (CR 2026-12-29) listing what is open: menu not published, attendance sync failed or cutoff held, day not finalized. A replaced dish (BR-14) is shown on its day in "Đặt cơm"; a removed dish is asked for under the title of that page.
 
 ### 4.1 Screens
 

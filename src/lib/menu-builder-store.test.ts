@@ -1,6 +1,11 @@
 import type { MenuWeekView } from '@/lib/api-types';
 import { describe, expect, it } from 'vitest';
-import { createMenuBuilderStore, draftGaps } from './menu-builder-store';
+import {
+  canRestoreDay,
+  createMenuBuilderStore,
+  draftGaps,
+  removedAndAdded,
+} from './menu-builder-store';
 
 const MAN = { id: 'dt_MAN', name: 'Mặn', color: '#b91c1c' };
 const view = {
@@ -60,6 +65,69 @@ describe('menu builder store', () => {
     // A replacement may not duplicate another dish of the day.
     store.getState().replaceItem('2027-03-01', 0, 'thit');
     expect(store.getState().days[0]!.items[0]).toEqual({ id: 'i1', dishId: 'suon' });
+  });
+
+  it('BR-14: dishes taken off with others added are found; replacing or only one of them is not', () => {
+    const store = createMenuBuilderStore();
+    const s = store.getState;
+    const mixed = () => removedAndAdded(s().saved, s().days);
+    s().load(view);
+    s().replaceItem('2027-03-01', 0, 'suon');
+    expect(mixed()).toEqual([]);
+    s().addDish('2027-03-01', 'chay');
+    expect(mixed()).toEqual([]);
+    s().removeItem('2027-03-01', 1);
+    expect(mixed()).toEqual([{ date: '2027-03-01', removed: ['thit'], added: ['chay'] }]);
+
+    s().restoreDay('2027-03-01');
+    expect(mixed()).toEqual([]);
+    expect(s().days).toEqual(s().saved);
+    expect(s().dirty).toBe(false);
+    s().removeItem('2027-03-01', 0);
+    expect(mixed()).toEqual([]);
+  });
+
+  it('BR-14: a dish taken off and put back stays the same item', () => {
+    const store = createMenuBuilderStore();
+    const s = store.getState;
+    s().load(view);
+    s().removeItem('2027-03-01', 0);
+    s().addDish('2027-03-01', 'ca');
+    expect(s().days[0]!.items).toEqual([
+      { id: 'i2', dishId: 'thit' },
+      { id: 'i1', dishId: 'ca' },
+    ]);
+    // Its item now holds another dish: the old dish comes back as a new one, never the same id twice.
+    s().replaceItem('2027-03-01', 1, 'suon');
+    s().addDish('2027-03-01', 'ca');
+    expect(s().days[0]!.items.map((i) => i.id)).toEqual(['i2', 'i1', undefined]);
+  });
+
+  it('offers to undo any change of a day that had dishes, not of an empty one', () => {
+    const store = createMenuBuilderStore();
+    const s = store.getState;
+    const can = () => s().days.map((d) => canRestoreDay(s().saved, d));
+    s().load(view);
+    expect(can()).toEqual([false, false]);
+    s().removeItem('2027-03-01', 0);
+    expect(can()).toEqual([true, false]);
+    s().restoreDay('2027-03-01');
+    s().replaceItem('2027-03-01', 0, 'suon');
+    s().setServing('2027-03-06', true);
+    s().addDish('2027-03-06', 'ca');
+    expect(can()).toEqual([true, false]);
+  });
+
+  it('restoring one day keeps the changes of the others', () => {
+    const store = createMenuBuilderStore();
+    const s = store.getState;
+    s().load(view);
+    s().setServing('2027-03-06', true);
+    s().removeItem('2027-03-01', 0);
+    s().restoreDay('2027-03-01');
+    expect(s().days[0]!.items).toHaveLength(2);
+    expect(s().days[1]!.isServing).toBe(true);
+    expect(s().dirty).toBe(true);
   });
 
   it('BR-08: dishes cannot go on a non-serving day; turning a day off clears it', () => {

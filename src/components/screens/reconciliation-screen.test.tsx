@@ -220,6 +220,37 @@ describe('ReconciliationScreen', () => {
     );
   });
 
+  it('BR-43: when another admin finalized first, the page shows the closed day', async () => {
+    const user = userEvent.setup();
+    let finalizedByOther = false;
+    show(base, HC, (url, init) => {
+      if (url.includes('/finalize') && init?.method === 'POST') {
+        finalizedByOther = true;
+        return Response.json(
+          { statusCode: 409, code: 'DAY_FINALIZED', message: 'Day is already finalized' },
+          { status: 409 },
+        );
+      }
+      if (finalizedByOther && url.includes('/admin/reconciliation')) {
+        return Response.json({
+          ...base,
+          canFinalize: false,
+          closed: {
+            finalizedAt: `${DATE}T01:31:00.000Z`,
+            finalizedByName: 'Lê Cường',
+            autoFinalized: false,
+          },
+        });
+      }
+      return undefined;
+    });
+    await user.click(await screen.findByRole('button', { name: 'Chốt số' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Chốt số' }));
+    expect(await screen.findByText(/Lê Cường/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chốt số' })).not.toBeInTheDocument();
+  });
+
   it('BR-43 / BR-46: a finalized day shows who closed it, the effective count and the adjustments tab', async () => {
     const closed: ReconciliationView = {
       ...base,

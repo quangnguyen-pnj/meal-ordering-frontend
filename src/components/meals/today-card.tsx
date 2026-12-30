@@ -4,9 +4,12 @@ import type { MyDayRegistrationView } from '@/lib/api-types';
 import { Clock, Lock, PencilLine, TriangleAlert, UserCheck, UserX } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { weekdayName } from '@/components/screens/day-meals';
+import { CancelledNote } from '@/components/meals/cancelled-note';
+import { ReplacedNote } from '@/components/meals/replaced-note';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { dishNameOf } from '@/components/dish-name';
+import { cancelledMeals, replacedDish } from '@/lib/registration-draft';
 import { cn, formatDayMonth, formatVnTime } from '@/lib/utils';
 import { t } from '@/messages';
 
@@ -106,27 +109,32 @@ export function TodayCard({
         {eyebrow}
         {meals.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
-            {meals.map((m) => (
-              <li
-                key={m.menuItemId}
-                className="flex items-center gap-2 rounded-lg bg-muted/70 px-3 py-1.5 text-sm font-medium"
-              >
-                <span
-                  aria-hidden
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: m.type.color }}
-                />
-                <span className="tabular-nums">{m.quantity} ×</span>
-                <span>
-                  <span style={{ color: m.type.color }}>{m.type.name}</span>{' '}
-                  {dishNameOf(m.displayName, m.type)}
-                </span>
-              </li>
-            ))}
+            {meals.map((m) => {
+              const from = replacedDish(m);
+              return (
+                <li
+                  key={m.menuItemId}
+                  className="flex items-start gap-2 rounded-lg bg-muted/70 px-3 py-1.5 text-sm font-medium"
+                >
+                  <span
+                    aria-hidden
+                    className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: m.type.color }}
+                  />
+                  <span className="whitespace-nowrap tabular-nums">{m.quantity} ×</span>
+                  <span>
+                    <span style={{ color: m.type.color }}>{m.type.name}</span>{' '}
+                    <span className="font-semibold">{dishNameOf(m.displayName, m.type)}</span>
+                    {from ? <ReplacedNote from={dishNameOf(from, m.type)} /> : null}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-        ) : (
+        ) : cancelledMeals(day.day).length === 0 ? (
           <p className="font-medium">{t('meals.todayNone')}</p>
-        )}
+        ) : null}
+        <CancelledNote day={day.day} />
 
         <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
           {day.closed ? (

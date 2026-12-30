@@ -1,4 +1,4 @@
-import type { ApiErrorCode, NotificationType, Role, SettingKey } from '@meal/shared';
+import type { ApiErrorCode, Role, SettingKey } from '@meal/shared';
 import type {
   LibraryRowErrorCode,
   MappingRowErrorCode,
@@ -128,36 +128,36 @@ export const vi = {
     HC_ADMIN: 'Quản trị Hành chánh',
     SYS_ADMIN: 'Quản trị hệ thống',
   } satisfies Record<Role, string>,
-  banners: {
-    label: 'Thông báo hệ thống',
-    menuNotPublished:
-      'Thực đơn tuần bắt đầu {weekStart} của {canteen} chưa được công bố. Nhân viên chưa thể đăng ký.',
-    dismiss: 'Đã xem',
-    dismissAll: 'Đã xem tất cả',
-    summary: 'Bạn có {count} thông báo mới về thay đổi thực đơn.',
-    expand: 'Xem chi tiết',
-    collapse: 'Thu gọn',
-    openMenu: 'Mở Thực đơn tuần',
-    attendanceSyncFailed:
-      'Lấy dữ liệu chấm công ngày {date} từ DMP thất bại lúc {at}. Hệ thống chưa hủy suất ăn nào; hãy chạy lại đồng bộ.',
-    attendanceCutoffHeld: {
-      HELD_SYNC_FAILED:
-        'Ngày {date}: chưa có dữ liệu chấm công nên chưa hủy suất nào. Hãy chạy lại đồng bộ hoặc sửa từng suất.',
-      HELD_TOO_FEW_PRESENT:
-        'Ngày {date}: chỉ {present}/{total} người có suất đã chấm công (dưới ngưỡng an toàn) nên chưa hủy hàng loạt. Hãy kiểm tra, chạy lại đồng bộ hoặc sửa từng suất.',
-    },
+  // The admin's open tasks, in the bar of every screen (BR-06, BR-34, BR-43).
+  tasks: {
+    title: 'Việc cần làm',
+    open: '{count} việc cần làm: {first}',
+    overdue: 'Quá hạn',
+    here: 'Thực hiện ngay trên màn hình này.',
     openAdminToday: 'Mở Hôm nay (quản trị)',
-    dayNotFinalized:
-      'Ngày {date} chưa chốt số. Hãy kiểm tra đối soát và bấm "Chốt số"; quá giờ tự chốt hệ thống sẽ tự chốt.',
-    openReconciliation: 'Mở Đối soát',
-    reselect: 'Chọn lại món',
-    lockTimeFallback: 'giờ khóa',
-    notifications: {
-      MENU_DISH_REPLACED:
-        'Thực đơn ngày {date}: món {from} được đổi thành {to}. Suất bạn đã đăng ký đã chuyển sang món mới.',
-      MENU_DISH_REMOVED:
-        'Thực đơn ngày {date}: món {dish} đã bị bỏ. Vui lòng chọn lại món trước {lockTime} ngày đó.',
-    } satisfies Record<NotificationType, string>,
+    menu: {
+      title: 'Công bố thực đơn tuần sau',
+      due: 'Nhân viên đăng ký đến {time} {day}',
+      late: 'Đã qua hạn đăng ký, nhân viên chưa có thực đơn',
+      draft: 'Đã lưu nháp, chưa công bố',
+      action: 'Mở Thực đơn tuần',
+    },
+    finalize: {
+      title: 'Chốt số suất ăn hôm nay',
+      auto: 'tự chốt lúc {time}',
+      next: 'Chốt xong, xuất Excel để gửi nhà cung cấp',
+      action: 'Mở Đối soát',
+    },
+    sync: {
+      title: 'Chạy lại đồng bộ chấm công',
+      failed: 'Lấy dữ liệu từ DMP thất bại lúc {at}',
+    },
+    held: {
+      title: 'Kiểm tra suất ăn chưa bị hủy',
+      noData: 'Chưa có dữ liệu chấm công nên chưa hủy suất nào',
+      tooFew:
+        'Chỉ {present}/{total} người có suất đã chấm công, dưới ngưỡng an toàn nên chưa hủy hàng loạt',
+    },
   },
   dishes: {
     title: 'Thư viện món',
@@ -290,6 +290,18 @@ export const vi = {
     effects:
       'Đã lưu. {moved} suất được chuyển sang món mới, {flagged} suất cần chọn lại, {notified} nhân viên được thông báo.',
     reasonPlaceholder: 'Ví dụ: Nhà cung cấp đổi món',
+    // BR-14: dishes removed and others added on the same published day.
+    mixedEdit: {
+      title: 'Người đã đặt món bị bỏ phải chọn lại',
+      effect:
+        'Suất của các món bị bỏ không tự chuyển sang món mới. Ai không chọn lại trước giờ khóa sẽ mất suất.',
+      removed: 'Bỏ',
+      added: 'Thêm',
+      instead: 'Muốn suất tự chuyển? Hoàn tác, rồi đổi ngay trên món cũ.',
+      save: 'Vẫn lưu',
+      back: 'Quay lại',
+    },
+    undoDay: 'Hoàn tác {day}',
     noCanteen: 'Chưa có nhà ăn nào đang dùng.',
   },
   week: {
@@ -337,9 +349,6 @@ export const vi = {
       AFTER_CLOSE: 'Sửa đến {lock}',
       LOCKED: 'Đã khóa',
     },
-    needsReselect:
-      'Món [ {dish} ] đã bị bỏ khỏi thực đơn. Vui lòng chọn lại trước {lock}, nếu không suất này sẽ bị hủy.',
-    replacedAfterClose: 'Đã đổi món: bạn đăng ký {from}, nhà ăn thay bằng món này.',
     extra: 'Có suất bổ sung do quản trị thêm',
     increase: 'Thêm 1 suất {dish}',
     decrease: 'Bớt 1 suất {dish}',
@@ -349,6 +358,33 @@ export const vi = {
   meals: {
     title: 'Đặt cơm',
     intro: 'Suất ăn trưa hôm nay và đăng ký các ngày trong tuần.',
+    // BR-14: what happened is said once, then per day the dishes and, on a line of its own,
+    // the deadline with its date. "Removed", the dishes and the deadline are bold.
+    reselect: {
+      removed: 'Món bạn đặt đã bị bỏ khỏi thực đơn.',
+      removedDays: 'Món bạn đặt đã bị bỏ khỏi thực đơn ở {count} ngày.',
+      please: 'Vui lòng chọn lại đúng hạn, nếu không suất sẽ bị hủy.',
+      day: '{weekday} {date}:',
+      deadline: 'Hạn chọn lại:',
+      deadlineAt: '{lock} ngày {date}',
+      action: 'Chọn lại món',
+      actionLabel: 'Chọn lại món {weekday} {date}',
+      more: 'Xem thêm {count} ngày',
+      less: 'Thu gọn',
+    },
+    // BR-14 after the lock, one sentence; the dish name and "cancelled" are bold.
+    cancelled: {
+      dish: 'Món',
+      removed: 'đã bị bỏ khỏi thực đơn. Suất này',
+      cancelled: 'đã bị hủy',
+      why: 'vì chưa chọn lại trước {lock}.',
+    },
+    // BR-14. Says who changed it: "Đổi món" alone reads like the person's own "Đổi món hôm nay".
+    replaced: {
+      note: 'Nhà ăn đổi món, thay cho {from}',
+      // No-break spaces: on a phone the day cell breaks it after "Nhà ăn".
+      label: 'Nhà\u00a0ăn đổi\u00a0món',
+    },
     todayEyebrow: 'Hôm nay · {date}',
     todayNone: 'Hôm nay bạn không đặt cơm',
     todayNoMenu: 'Hôm nay không phục vụ cơm trưa',
@@ -373,6 +409,7 @@ export const vi = {
       unsaved: 'Chưa lưu',
       locked: 'Đã khóa',
       reselect: 'Cần chọn lại',
+      cancelled: 'Đã hủy',
       notServed: 'Không phục vụ',
     },
     dayTitle: '{weekday}, {date}',

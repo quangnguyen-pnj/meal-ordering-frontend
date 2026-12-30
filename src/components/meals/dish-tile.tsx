@@ -1,8 +1,10 @@
 'use client';
 
 import type { MyDayView } from '@/lib/api-types';
-import { Ban, CircleAlert, CircleCheck, Minus, Plus } from 'lucide-react';
+import { Ban, CircleCheck, Minus, Plus } from 'lucide-react';
 import { dishNameOf } from '@/components/dish-name';
+import { ReplacedNote } from '@/components/meals/replaced-note';
+import { replacedDish } from '@/lib/registration-draft';
 import { cn } from '@/lib/utils';
 import { t } from '@/messages';
 
@@ -52,6 +54,7 @@ export function DishTile({
 }) {
   const chosen = quantity > 0;
   const name = dishNameOf(item.displayName, item.type);
+  const replaced = replacedDish(item);
   return (
     <div
       className={cn(
@@ -74,12 +77,7 @@ export function DishTile({
 
       <span className="pr-7 text-sm font-semibold leading-snug">{name}</span>
 
-      {item.replacedAfterClose ? (
-        <span className="flex items-start gap-1 text-sm font-medium text-destructive">
-          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {t('week.replacedAfterClose', { from: item.replacedAfterClose.from })}
-        </span>
-      ) : null}
+      {replaced ? <ReplacedNote from={dishNameOf(replaced, item.type)} /> : null}
       {chosen ? (
         <CircleCheck className="absolute right-2.5 top-2.5 h-5 w-5 text-primary" aria-hidden />
       ) : null}

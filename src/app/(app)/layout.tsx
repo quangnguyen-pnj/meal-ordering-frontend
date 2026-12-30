@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect('/login');
   if (user.pinMustChange) redirect('/change-pin');
 
-  // BR-06 and BR-14 now; attendance sync failed (P3) and day not finalized (P4) join later.
+  // Admin tasks (BR-06, BR-34, BR-43) and the caller's notices (BR-14).
   const banners = await serverGet<{ items: BannerView[] }>('/me/banners');
 
   return (
