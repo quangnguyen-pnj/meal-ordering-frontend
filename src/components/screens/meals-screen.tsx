@@ -19,9 +19,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSessionControls } from '@/components/app-shell/shared-session';
+import { useMarkNoticesRead, useMenuChangeNotices } from '@/components/app-shell/use-banners';
 import { useReportUnsaved, useUnsavedChanges } from '@/components/app-shell/unsaved-changes';
+import { CancelledNote } from '@/components/meals/cancelled-note';
 import { DayStrip } from '@/components/meals/day-strip';
 import { DishTile, NoMealTile } from '@/components/meals/dish-tile';
+import { ReselectAlert, reselectDays, type ReselectDay } from '@/components/meals/reselect-alert';
 import { ReviewDialog, SuccessView, type SavedResult } from '@/components/meals/save-flow';
 import { TodayCard } from '@/components/meals/today-card';
 import { Alert } from '@/components/ui/alert';
@@ -31,6 +34,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, api } from '@/lib/api';
 import { apiErrorText } from '@/lib/errors';
 import {
+  cancelledMeals,
   changedDates,
   clearDay,
   dayTotal,
@@ -67,7 +71,7 @@ function defaultDay(days: readonly MyDayView[], today: string | null): MyDayView
  */
 export function MealsScreen() {
   const qc = useQueryClient();
-  const { autoSignOut, signOut } = useSessionControls();
+  const { userId, autoSignOut, signOut } = useSessionControls();
   const { confirmLeave } = useUnsavedChanges();
 
   const [weekStart, setWeekStart] = useState<string | null>(null);
@@ -87,6 +91,14 @@ export function MealsScreen() {
   if (data?.currentWeekStart && data.currentWeekStart !== thisWeek) {
     setThisWeek(data.currentWeekStart);
   }
+  // The week not shown, so a dish to choose again (BR-14) is seen whichever week is open.
+  const otherWeek = !thisWeek ? null : shownWeek === thisWeek ? addDays(thisWeek, 7) : thisWeek;
+  const otherQuery = useQuery({
+    queryKey: [WEEK, otherWeek],
+    queryFn: () => api.get<MyRegistrationWeekView>(weekUrl(otherWeek)),
+    enabled: otherWeek !== null,
+  });
+  const toReselect = reselectDays([data, otherQuery.data]);
   const today = dayQuery.data?.date ?? null;
 
   const [draft, setDraft] = useState<Draft>({});
@@ -107,6 +119,27 @@ export function MealsScreen() {
   const days = useMemo(() => published?.days ?? [], [published]);
   const changed = changedDates(days, draft);
   useReportUnsaved(changed.length > 0);
+
+  // BR-14: a notice of a replaced or removed dish means the weeks loaded here may be old. Reload
+  // them, so that the day (or ReselectAlert) shows it, then mark the notice read. Not over unsaved choices: a reload would
+  // replace them. Each notice is tried once per visit.
+  const menuNotices = useMenuChangeNotices(userId);
+  const markRead = useMarkNoticesRead(userId);
+  const seenNotices = useRef(new Set<string>());
+  const canReload = data !== undefined && changed.length === 0;
+  useEffect(() => {
+    const fresh = menuNotices.filter((id) => !seenNotices.current.has(id));
+    if (!canReload || fresh.length === 0) return;
+    fresh.forEach((id) => seenNotices.current.add(id));
+    void Promise.all(
+      [[WEEK], DAY_KEY].map((queryKey) =>
+        qc.invalidateQueries({ queryKey }, { throwOnError: true }),
+      ),
+    ).then(
+      () => markRead(fresh),
+      () => undefined, // Still unread, so the next visit tries again.
+    );
+  }, [menuNotices, canReload, qc, markRead]);
 
   const [selected, setSelected] = useState<string | null>(null);
   const day = days.find((d) => d.date === selected) ?? defaultDay(days, today);
@@ -155,15 +188,21 @@ export function MealsScreen() {
     setSelected(null);
   }
 
-  async function changeToday() {
-    if (!today) return;
-    if (thisWeek && shownWeek !== thisWeek) {
+  /** Opens a day of either week and scrolls to its dishes. */
+  async function openDay(date: string, week: string | null) {
+    if (week && shownWeek !== week) {
       if (!(await confirmLeave())) return;
-      setWeekStart(thisWeek);
+      setWeekStart(week);
     }
-    scrollToPanel.current = true;
-    setSelected(today);
+    if (day?.date === date) panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else scrollToPanel.current = true;
+    setSelected(date);
   }
+
+  const changeToday = () => {
+    if (today) void openDay(today, thisWeek);
+  };
+  const reselect = (target: ReselectDay) => void openDay(target.day.date, target.weekStart);
 
   if (saved) {
     return (
@@ -202,6 +241,8 @@ export function MealsScreen() {
         <CardTitle>{t('meals.title')}</CardTitle>
         <CardDescription>{t('meals.intro')}</CardDescription>
       </div>
+
+      <ReselectAlert days={toReselect} onOpen={reselect} />
 
       <TodayCard view={todayView} loading={dayQuery.isLoading} onChangeToday={canChangeToday} />
 
@@ -263,7 +304,7 @@ export function MealsScreen() {
                     aria-pressed={active}
                     onClick={() => void goToWeek(w.start)}
                     className={cn(
-                      'flex min-h-11 flex-col items-center justify-center rounded-md px-4 leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'flex min-h-11 flex-col items-center justify-center rounded-md px-1 leading-tight sm:px-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       active
                         ? 'bg-card text-primary shadow-block'
                         : 'text-muted-foreground hover:bg-card/60 hover:text-foreground',
@@ -376,7 +417,7 @@ export function MealsScreen() {
   );
 }
 
-/** The selected day: its name and state, a dish to choose again (BR-14), the tiles, desserts. */
+/** The selected day: its name and state, the tiles, desserts. */
 function DayPanel({
   ref,
   day,
@@ -423,15 +464,7 @@ function DayPanel({
         </div>
       </div>
 
-      {day.needsReselect.map((n) => (
-        <Alert key={n.displayName} variant="warning">
-          {t('week.needsReselect', {
-            dish: n.displayName,
-            quantity: n.quantity,
-            lock: formatVnTime(day.lockAt),
-          })}
-        </Alert>
-      ))}
+      <CancelledNote day={day} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
         {day.items.map((item) => (
@@ -443,7 +476,10 @@ function DayPanel({
             onChange={(q) => onQuantity(item.menuItemId, q)}
           />
         ))}
-        <NoMealTile active={total === 0} locked={locked} onClear={onClear} />
+        {/* A meal cancelled at the lock (BR-14) was not the person's choice of "no meal". */}
+        {cancelledMeals(day).length === 0 ? (
+          <NoMealTile active={total === 0} locked={locked} onClear={onClear} />
+        ) : null}
       </div>
 
       {day.desserts.length > 0 ? (

@@ -133,3 +133,20 @@ export function rebaseDraft(
   }
   return base;
 }
+
+/**
+ * BR-14: meals of a removed dish that the lock cancelled. An API released before this field does not
+ * send it, and that must not break "Đặt cơm".
+ */
+export const cancelledMeals = (day: MyDayView): MyDayView['cancelledAtLock'] =>
+  (day as Partial<MyDayView>).cancelledAtLock ?? [];
+
+/**
+ * BR-14: the dish the caterer replaced with this one, for a person whose meal moved. An API
+ * released before `replacedFrom` names it only for a replacement after closeAt.
+ */
+export const replacedDish = (item: MyDayView['items'][number]): string | null =>
+  (item.replacedFrom ?? item.replacedAfterClose)?.from ?? null;
+
+export const hasReplacedDish = (day: MyDayView): boolean =>
+  day.items.some((item) => replacedDish(item) !== null);

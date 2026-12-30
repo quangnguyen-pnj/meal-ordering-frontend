@@ -22,11 +22,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { usesEmployeeShell, visibleNav, type NavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { t, vi } from '@/messages';
-import { BannerArea } from './banner-area';
 import { pageWidth } from './page-width';
 import { SessionControlsProvider, useSessionControls } from './shared-session';
 import { EmployeeShell } from './employee-shell';
+import { TaskMenu } from './task-menu';
 import { UnsavedChangesProvider, useGuardedNavigate, useUnsavedChanges } from './unsaved-changes';
+import { useAdminTasks, useBanners } from './use-banners';
 
 /** Below this width (tablet and phone) the menu is a drawer; from here up it is a sidebar. */
 const DESKTOP_QUERY = '(min-width: 1024px)';
@@ -345,6 +346,8 @@ function StandardShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const views = useBanners(user.id, banners);
+  const tasks = useAdminTasks(user.id, views);
   const { signOut: endSession } = useSessionControls();
   const { confirmLeave } = useUnsavedChanges();
   const [open, setOpen] = useState(false);
@@ -421,18 +424,26 @@ function StandardShell({
 
   return (
     <div className="min-h-screen lg:flex">
+      {/* Tells screen readers when the tasks in the bar change; TaskMenu itself is drawn twice. */}
+      <p role="status" className="sr-only">
+        {tasks[0] ? t('tasks.open', { count: tasks.length, first: tasks[0].title }) : ''}
+      </p>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-card px-4 shadow-block lg:hidden print:hidden">
-        <span className="font-semibold">{t('app.name')}</span>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={t('common.menu')}
-          onClick={() => setOpen(true)}
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
+        <span className="shrink-0 font-semibold">{t('app.name')}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <TaskMenu tasks={tasks} />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={t('common.menu')}
+            onClick={() => setOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+        </div>
       </header>
 
       {/* Phones and tablets: the menu slides in from the left and also holds the account block. */}
@@ -505,21 +516,17 @@ function StandardShell({
             scrolled && 'shadow-[0_8px_16px_-12px_rgb(41_37_36/0.3)]',
           )}
         >
+          <TaskMenu tasks={tasks} />
           <AccountMenu user={user} onSignOut={signOut} onShowQr={showQr} />
         </div>
         {/* The sticky account bar above already gives the page its top space on desktop. */}
         <main className="flex flex-1 flex-col gap-5 p-4 md:gap-6 md:px-8 md:pb-8 lg:pt-3 print:p-0">
-          {/* Banners and page share one column, so their edges line up. */}
           <div
             className={cn(
               'mx-auto pt-6 flex w-full flex-1 flex-col gap-5 md:gap-6 print:gap-0',
               pageWidth(pathname),
             )}
           >
-            {/* Paper forms (/admin/print) print the page content only. Takes no gap when there is no banner. */}
-            <div className="empty:hidden print:hidden">
-              <BannerArea userId={user.id} initial={banners} />
-            </div>
             {children}
           </div>
         </main>

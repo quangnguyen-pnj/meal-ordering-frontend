@@ -12,8 +12,8 @@ import { Button } from '@/components/ui/button';
 import { visibleNav } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { t } from '@/messages';
-import { BannerArea } from './banner-area';
 import { pageWidth } from './page-width';
+import { useBanners } from './use-banners';
 
 /** Vietnamese names put the given name last, so the avatar shows its first letter. */
 function initial(name: string): string {
@@ -39,6 +39,8 @@ export function EmployeeShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  // Keeps the notices fresh; "Đặt cơm" reads them to know when its weeks are old (BR-14).
+  useBanners(user.id, banners);
   const router = useRouter();
   const { signOut } = useSessionControls();
   const { confirmLeave } = useUnsavedChanges();
@@ -117,9 +119,6 @@ export function EmployeeShell({
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
         <div className={cn('mx-auto flex w-full flex-1 flex-col gap-6', pageWidth(pathname))}>
-          <div className="empty:hidden print:hidden">
-            <BannerArea userId={user.id} initial={banners} />
-          </div>
           {children}
         </div>
       </main>

@@ -16,6 +16,8 @@ import { t } from '@/messages';
 export type AutoSignOut = NonNullable<SessionUser['autoSignOut']>;
 
 interface SessionControls {
+  /** Who is signed in; '' outside the signed-in shell. */
+  userId: string;
   /**
    * Set when the session signs out by itself (CR 2026-12-25): QR sessions and employees without an
    * admin role; null for admins.
@@ -26,6 +28,7 @@ interface SessionControls {
 }
 
 const Context = createContext<SessionControls>({
+  userId: '',
   autoSignOut: null,
   signOut: () => Promise.resolve(),
 });
@@ -125,7 +128,10 @@ export function SessionControlsProvider({
     enabled: autoSignOut !== null,
   });
 
-  const value = useMemo(() => ({ autoSignOut, signOut }), [autoSignOut, signOut]);
+  const value = useMemo(
+    () => ({ userId: user.id, autoSignOut, signOut }),
+    [user.id, autoSignOut, signOut],
+  );
 
   return (
     <Context.Provider value={value}>

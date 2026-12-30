@@ -1508,6 +1508,11 @@ export interface components {
             /** @enum {string} */
             severity: "info" | "warning" | "error";
         };
+        CancelledMeal: {
+            displayName: string;
+            /** Format: int32 */
+            quantity: number;
+        };
         CanteenOption: {
             code: string;
             id: string;
@@ -2215,6 +2220,7 @@ export interface components {
         MyDayView: {
             /** Format: int32 */
             actualTotal: number;
+            cancelledAtLock: components["schemas"]["CancelledMeal"][];
             changed: boolean;
             /** Format: date */
             date: string;
@@ -2414,6 +2420,7 @@ export interface components {
             /** Format: int32 */
             quantity: number;
             replacedAfterClose: components["schemas"]["ReplacedFrom"] | null;
+            replacedFrom: components["schemas"]["ReplacedFrom"] | null;
             type: components["schemas"]["DishTypeLabel"];
         };
         ReplacedFrom: {

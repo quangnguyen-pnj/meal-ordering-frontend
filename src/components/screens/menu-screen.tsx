@@ -37,6 +37,7 @@ import {
   Plus,
   Save,
   Send,
+  Undo2,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -69,11 +70,20 @@ import { BANNERS_KEY } from '@/lib/banners';
 import { apiErrorText } from '@/lib/errors';
 import {
   createMenuBuilderStore,
+  canRestoreDay,
   draftGaps,
+  removedAndAdded,
   type DraftDay,
   type MenuBuilderStore,
 } from '@/lib/menu-builder-store';
-import { closeAtToVnInput, cn, formatCloseAt, formatDate, vnInputToCloseAt } from '@/lib/utils';
+import {
+  closeAtToVnInput,
+  cn,
+  formatCloseAt,
+  formatDate,
+  formatDayMonth,
+  vnInputToCloseAt,
+} from '@/lib/utils';
 import { t, vi } from '@/messages';
 
 /**
@@ -122,18 +132,29 @@ type DishLabel = { type: DishTypeLabel; displayName: string };
  * publish straight away (BR-08..BR-15). Publishing needs a main dish and a dessert on every
  * serving day (2026-10-23).
  */
-export function MenuScreen() {
+export function MenuScreen({
+  initialCanteenId,
+  initialWeekStart,
+}: {
+  /** From the task link (BR-06); an unknown canteen falls back to the first one. */
+  initialCanteenId?: string;
+  /** A Monday, YYYY-MM-DD; the coming week when absent. */
+  initialWeekStart?: string;
+} = {}) {
   const canteens = useQuery({
     queryKey: ['menu-canteens'],
     queryFn: () => api.get<CanteensResponse>('/admin/menu/canteens'),
   });
   const [canteenId, setCanteenId] = useState<string | null>(null);
-  const [weekStart, setWeekStart] = useState<string | null>(null);
+  const [weekStart, setWeekStart] = useState<string | null>(initialWeekStart ?? null);
 
   useEffect(() => {
-    if (canteens.data && !canteenId) setCanteenId(canteens.data.items[0]?.id ?? null);
+    if (canteens.data && !canteenId) {
+      const { items } = canteens.data;
+      setCanteenId((items.find((c) => c.id === initialCanteenId) ?? items[0])?.id ?? null);
+    }
     if (canteens.data && !weekStart) setWeekStart(canteens.data.upcomingWeekStart);
-  }, [canteens.data, canteenId, weekStart]);
+  }, [canteens.data, canteenId, weekStart, initialCanteenId]);
 
   if (canteens.error) return <Alert variant="destructive">{apiErrorText(canteens.error)}</Alert>;
   if (!canteens.data) return <LoadingRows rows={6} />;
@@ -182,6 +203,7 @@ function WeekEditor({ canteenId, weekStart }: { canteenId: string; weekStart: st
   const qc = useQueryClient();
   const [store] = useState<MenuBuilderStore>(() => createMenuBuilderStore());
   const days = useStore(store, (s) => s.days);
+  const saved = useStore(store, (s) => s.saved);
   const dirty = useStore(store, (s) => s.dirty);
   const [pickerDate, setPickerDate] = useState<string | null>(null);
   // The library entry being dragged ("dish:<id>" / "dessert:<id>"), drawn in a DragOverlay.
@@ -298,12 +320,16 @@ function WeekEditor({ canteenId, weekStart }: { canteenId: string; weekStart: st
     onSuccess: (res) => {
       qc.setQueryData(weekKey, res);
       store.getState().load(res);
-      // The "menu not published" banner (BR-06) goes away now, not on the next reload.
-      void qc.invalidateQueries({ queryKey: BANNERS_KEY });
       toast.success(t('menu.published'));
     },
+    // The "publish the menu" task (BR-06) goes away now, not on the next reload; also when
+    // another admin published first (409). The week itself is not refetched: that would drop the
+    // edits on screen.
+    onSettled: () => void qc.invalidateQueries({ queryKey: BANNERS_KEY }),
   });
   const gaps = draftGaps(days);
+  // BR-14: no meals exist before the menu is published.
+  const mixed = published ? removedAndAdded(saved, days) : [];
 
   function onDragStart(event: DragStartEvent) {
     setDragging(String(event.active.id));
@@ -336,6 +362,54 @@ function WeekEditor({ canteenId, weekStart }: { canteenId: string; weekStart: st
     return t('menu.dropToReplaceDish', {
       dish: current ? (dishById.get(current.dishId)?.displayName ?? '') : '',
     });
+  }
+
+  /** BR-14: taking dishes off and adding others does not move the meals, so ask first. */
+  async function askSave() {
+    if (mixed.length > 0) {
+      const column = (label: string, ids: string[]) => (
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {ids.map((id) => {
+              const dish = dishById.get(id);
+              return (
+                <li key={id}>
+                  {dish ? <DishName type={dish.type} displayName={dish.displayName} /> : id}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      );
+      const ok = await confirm({
+        title: t('menu.mixedEdit.title'),
+        description: (
+          <>
+            <span className="block">{t('menu.mixedEdit.effect')}</span>
+            <ul className="mt-3 flex max-h-[45vh] flex-col gap-2 overflow-y-auto text-foreground">
+              {mixed.map((d) => (
+                <li key={d.date} className="rounded-lg bg-muted/60 p-3">
+                  <p className="font-semibold">
+                    {vi.weekdays[isoWeekdayOf(d.date) as keyof typeof vi.weekdays]}{' '}
+                    {formatDayMonth(d.date)}
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-4">
+                    {column(t('menu.mixedEdit.removed'), d.removed)}
+                    {column(t('menu.mixedEdit.added'), d.added)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <span className="mt-3 block">{t('menu.mixedEdit.instead')}</span>
+          </>
+        ),
+        confirmLabel: t('menu.mixedEdit.save'),
+        cancelLabel: t('menu.mixedEdit.back'),
+      });
+      if (!ok) return;
+    }
+    if (!save.isPending) save.mutate();
   }
 
   async function askPublish() {
@@ -421,6 +495,7 @@ function WeekEditor({ canteenId, weekStart }: { canteenId: string; weekStart: st
                 wasServing={view.days.find((d) => d.date === day.date)?.isServing ?? false}
                 locked={locked.has(day.date)}
                 onAdd={() => setPickerDate(day.date)}
+                canUndo={canRestoreDay(saved, day)}
                 draggingDish={dragging?.startsWith('dish:') ?? false}
                 dishById={dishById}
                 dessertName={dessertName}
@@ -483,7 +558,7 @@ function WeekEditor({ canteenId, weekStart }: { canteenId: string; weekStart: st
           <Button
             variant={published ? 'default' : 'outline'}
             disabled={save.isPending || publish.isPending || (!dirty && view.id !== null)}
-            onClick={() => save.mutate()}
+            onClick={askSave}
           >
             <Save className="h-4 w-4" aria-hidden />
             {save.isPending
@@ -723,6 +798,7 @@ function DayColumn({
   wasServing,
   locked,
   onAdd,
+  canUndo,
   draggingDish,
   dishById,
   dessertName,
@@ -735,6 +811,8 @@ function DayColumn({
   wasServing: boolean;
   locked: boolean;
   onAdd: () => void;
+  /** The day had dishes and was changed: offers the way back to them. */
+  canUndo: boolean;
   draggingDish: boolean;
   dishById: Map<string, DishLabel>;
   dessertName: Map<string, string>;
@@ -769,17 +847,33 @@ function DayColumn({
         </div>
         {locked ? (
           <Badge variant="outline">{t('menu.locked')}</Badge>
-        ) : canToggle ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1"
-            onClick={() => actions.setServing(day.date, !day.isServing)}
-          >
-            <CirclePower height={15} />
-            {day.isServing ? t('menu.disableDay') : t('menu.enableDay')}
-          </Button>
-        ) : null}
+        ) : (
+          <div className="flex flex-wrap justify-end">
+            {canUndo ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1"
+                aria-label={t('menu.undoDay', { day: weekday })}
+                onClick={() => actions.restoreDay(day.date)}
+              >
+                <Undo2 className="h-4 w-4" aria-hidden />
+                {t('common.undo')}
+              </Button>
+            ) : null}
+            {canToggle ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1"
+                onClick={() => actions.setServing(day.date, !day.isServing)}
+              >
+                <CirclePower height={15} />
+                {day.isServing ? t('menu.disableDay') : t('menu.enableDay')}
+              </Button>
+            ) : null}
+          </div>
+        )}
       </header>
 
       {!day.isServing ? (

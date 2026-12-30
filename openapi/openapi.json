@@ -3292,6 +3292,19 @@
         },
         "required" : [ "id", "kind", "params", "severity" ]
       },
+      "CancelledMeal" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "displayName", "quantity" ]
+      },
       "CanteenOption" : {
         "type" : "object",
         "properties" : {
@@ -5361,6 +5374,12 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "cancelledAtLock" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CancelledMeal"
+            }
+          },
           "changed" : {
             "type" : "boolean"
           },
@@ -5402,7 +5421,7 @@
             "enum" : [ "OPEN", "AFTER_CLOSE", "LOCKED" ]
           }
         },
-        "required" : [ "actualTotal", "changed", "date", "desserts", "extra", "forecastTotal", "items", "lockAt", "needsReselect", "window" ]
+        "required" : [ "actualTotal", "cancelledAtLock", "changed", "date", "desserts", "extra", "forecastTotal", "items", "lockAt", "needsReselect", "window" ]
       },
       "MyMenuWeekView" : {
         "oneOf" : [ {
@@ -5934,11 +5953,18 @@
               "type" : "null"
             } ]
           },
+          "replacedFrom" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReplacedFrom"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "type" : {
             "$ref" : "#/components/schemas/DishTypeLabel"
           }
         },
-        "required" : [ "displayName", "forecast", "menuItemId", "quantity", "replacedAfterClose", "type" ]
+        "required" : [ "displayName", "forecast", "menuItemId", "quantity", "replacedAfterClose", "replacedFrom", "type" ]
       },
       "ReplacedFrom" : {
         "type" : "object",

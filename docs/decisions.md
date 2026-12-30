@@ -231,6 +231,7 @@ A list of fixes and features from the product owner, with the answers to the que
 
 - When the HC admin replaces a dish, the moved registrations keep the old item in `Registration.replacedFromItemId`.
 - An employee whose meal moved, when the replacement happened at or after the week's closeAt, sees a red line on the new dish ("Đã đổi món: bạn đăng ký …") on `/week` and `/today` (`replacedAfterClose`). Only that employee (product owner's choice): someone who picks the new dish later sees nothing. The existing in-app notice is unchanged.
+- Superseded on 2026-12-30 (CR 2026-12-29, "dish replaced"): shown for a replacement at any time, in a neutral colour.
 
 ### Pick-up floor per employee; cost center follows the org tree
 
@@ -901,3 +902,37 @@ Each department or work unit has its own tablet (Android, with a USB scanner tha
 ### Tests
 
 API: `LoginQrFlowTest` (employee role only, PIN keeps roles, idle end, heartbeat, setting), `AccessControlTest` "403 on every admin route in a QR session", `SettingKeyTest`, `MigrationTest`. Web: `meals-screen.test.tsx`, `shared-session.test.tsx`, `registration-draft.test.ts`. Demo: `docs/demo-cr-2026-12-25-shared-tablet.md`.
+
+## CR 2026-12-29: admin reminders become one "Việc cần làm" button
+
+The HC admin's warnings (BR-06, BR-34, BR-43) were one alert each at the top of every page: up to four, each pushing the page down, all the same weight, and with no deadline.
+
+- **One button in the shell's bar, on every screen** (BR-06 asks for every screen). A bell with the number of tasks; when the first one needs doing now (failed sync, held cutoff, finalize, overdue menu) it also names that task and counts the others. It opens a list with the deadline and a link to the screen that does it. On phones it shows the bell and count only. No tasks, no button.
+- **The bell rings** (product owner, 2026-12-29): about a second when the tasks change, and again every 8 s while one needs doing now and the list is closed. Never for users who ask their system for less motion.
+- **Why not the others:** alerts take space on pages that have nothing to do with them; a bell alone hides the message, so today's work could be missed (the bell carries text when it matters, and never lists news to read); there is no admin home page for task cards, and a separate task page is one more place to look. The screens that do the work already show their own state (the day status card, the menu's status badge).
+- **The API still decides what is open.** The web only orders and words `GET /api/me/banners` (`lib/admin-tasks.ts`), so a task leaves for every admin once one of them has done it (page change, focus, every 60 s), and each day and week is its own task. No API change.
+- **No dismissal:** closing the list changes nothing; only doing the work removes a task.
+- **Order and weight (display only):** failed sync, held cutoff, finalize, menu. Today's work and an overdue menu are tinted; a menu with time left is neutral and, on its own, shows as the bell and count without text (product owner, 2026-12-29); its wording is one click away, and read out to screen readers.
+- **Deadlines from the API:** the menu's from `GET /api/admin/menu/weeks` (`closeAt`, draft state; `publishWindow` other than `ON_TIME` = "Quá hạn"), the automatic finalization from the setting `close.autoFinalizeAt`. If they cannot be read, the task shows without them. Finalizing is never "overdue": the system does it at that time.
+- **Finalizing is not sending** (BR-45): the task says the Excel file goes to the caterer afterwards. The system does not record that it was sent, so there is no reminder for it.
+- **Links:** `/admin/menu?canteen=…&week=…` opens the canteen and week of the task. The canteen id is read from the banner id (`menu-not-published:<canteenId>:<weekStart>`, fixed by `AdminSettingsTest`).
+- **Two admins at once:** a finalize refused with `DAY_FINALIZED` reloads the page to the closed day; a refused publish refreshes the tasks but keeps the edits on screen.
+- **BR-14 "dish replaced" is shown only inside the day** (product owner, 2026-12-30). It used to be a box at the top of every page, and also a red line on the dish when replaced after closeAt. The meal is kept and nothing is asked of the person, so it is information, not a warning.
+  - One wording, "Nhà ăn đổi món, thay cho {old dish}", small and grey right under the name of the new dish, in the day and in today's card, so the dish to eat stays the strongest text. The day reads "Nhà ăn đổi món" next to its state. The week buttons do not say it (product owner, 2026-12-30): the text came and went with the open week, so the buttons changed size under the finger. A change in the week that is not open is seen when it is opened.
+  - The first wording was "Đổi món" with an arrow icon and the old dish in bold. The product owner found it unclear (it reads like the person's own "Đổi món hôm nay") and the dish name hard to pick out.
+  - No "Đã xem": the line belongs to the day. It is for the employees whose meal moved, as before; it goes when they save another choice.
+  - **API:** `RegistrationLineView.replacedFrom`, for a replacement before or after closeAt. `replacedAfterClose` stays for a web released earlier and can go once no such web runs. No migration.
+  - Both kinds of notification now only tell an open "Đặt cơm" to reload its weeks, and are then marked read. No page shows them, so `BannerArea` is gone. Someone who does not open "Đặt cơm" is not told.
+  - **Release order:** the API first. With an older API the line shows only for a replacement after closeAt.
+- **BR-14 "dish removed" is shown in one place** (product owner, 2026-12-30): under the title of "Đặt cơm", the page everyone lands on. It used to be both a notice on every page and an alert inside the day. What happened is said once, then per day the dishes, the deadline and "Chọn lại món", which opens the day; the removal, the dishes and the deadline are bold. The deadline has its own line with a label and a date ("Hạn chọn lại: 08:00 ngày 31/12"): "· trước 08:00" after the dishes did not say what had to happen by then. From three days up, the box gives the number of days and shows the two with the nearest deadline; the others are behind "Xem thêm n ngày", because five days filled a phone screen.
+  - It follows the registration (`needsReselect` of this week and next week), not the notification, so it goes away when the day is saved again or locks, and it has no "Đã xem": the meal is cancelled at the lock otherwise.
+  - The `MENU_DISH_REMOVED` notification only tells an open page to reload its weeks (not over unsaved choices); the page then marks it read, or it would take one of the five places in `GET /api/me/banners`.
+- **BR-14, dishes removed and others added on one published day** (product owner, 2026-12-30): "Lưu thay đổi" first lists them by day, in two columns ("Bỏ", "Thêm") with one dish a line, and says in two short sentences that the people must choose again or lose the meal ("Vẫn lưu" / "Quay lại"). Long sentences and dishes joined by commas were hard to read. Only a dish put in place of another moves its meals, and the two look alike to the admin.
+  - The system never pairs removed and added dishes itself: it could move a vegetarian meal to a meat dish.
+  - Every changed day that had saved dishes has "Hoàn tác", also when dishes were only removed. It puts the whole day back as saved, so the admin can do the real replacement. A dish taken off and put back before saving keeps its item id, so nobody has to choose again for nothing.
+  - Not asked for a draft (nobody has ordered) or when dishes are only removed (the hint on the page says it). The API does not say how many meals are affected before the save, so the dialog gives no number.
+- **BR-14 after the lock** (product owner, 2026-12-30): the day itself names the dish that was removed and says the meal was cancelled because nothing was chosen again: in the day's panel and in today's card, as a plain line, not an alert, because nothing can be done any more. The day reads "Đã hủy" when no meal is left, and "Không đặt cơm" is not shown, since the person did not choose it.
+  - **API:** `MyDayView.cancelledAtLock` (dish name, quantity). Status `CANCELLED` also covers meals given up by saving the day, so the audit entry `registration.cancelledUnselected` tells them apart; it is read by registration id (indexed) and only for the caller's own rows. No migration, and days cancelled before this change show it too.
+  - **Release order:** any. With an older API that does not send the field, "Đặt cơm" works and only lacks this line.
+- **Open:** Q38 (attendance tasks after finalization), Q39 (an earlier urgent step for the menu), Q40 (a message to someone who does not open the day).
+- Tests: `admin-tasks.test.ts`, `task-menu.test.tsx`, `banners.test.ts`, `meals-screen.test.tsx`, `menu-builder-store.test.ts`, `menu-screen-save.test.tsx`, `reconciliation-screen.test.tsx`. Demo: `docs/demo-cr-2026-12-29-admin-tasks.md`.

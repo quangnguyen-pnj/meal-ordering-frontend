@@ -256,6 +256,9 @@ function DayStatus({
       );
       onChanged();
     },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'DAY_FINALIZED') onChanged();
+    },
   });
   const exportFinal = useMutation({
     mutationFn: (day: string) =>

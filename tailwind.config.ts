@@ -48,6 +48,21 @@ const config: Config = {
         overlay:
           '0 0 0 1px rgb(41 37 36 / 0.05), 0 16px 40px -8px rgb(41 37 36 / 0.20), 0 4px 12px -4px rgb(41 37 36 / 0.10)',
       },
+      // The task bell: about one second of ringing at the start of an 8 s cycle, then still.
+      keyframes: {
+        bell: {
+          '0%, 12%, 100%': { transform: 'rotate(0deg)' },
+          '2%': { transform: 'rotate(16deg)' },
+          '4%': { transform: 'rotate(-14deg)' },
+          '6%': { transform: 'rotate(10deg)' },
+          '8%': { transform: 'rotate(-7deg)' },
+          '10%': { transform: 'rotate(4deg)' },
+        },
+      },
+      animation: {
+        bell: 'bell 8s ease-in-out infinite',
+        'bell-once': 'bell 8s ease-in-out 1',
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
