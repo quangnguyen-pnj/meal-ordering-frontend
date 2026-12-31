@@ -288,6 +288,59 @@ describe('MealsScreen', () => {
       expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
     });
 
+    it('"Không đặt cơm" is not chosen until pressed; saving it gives the meal up', async () => {
+      const other = { ...day('2026-12-30'), needsReselect: REMOVED };
+      const { fetch, state } = stubWeeks({ '2026-12-28': [pending, other] });
+      show();
+      const none = await screen.findByRole('button', { name: 'Không đặt cơm ngày này' });
+      const review = screen.getByRole('button', { name: /Xem lại & lưu/ });
+      expect(none).toHaveAttribute('aria-pressed', 'false');
+      expect(review).toBeDisabled();
+
+      await userEvent.click(none);
+      expect(none).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByText('1 ngày chưa lưu')).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Hoàn tác' }));
+      expect(none).toHaveAttribute('aria-pressed', 'false');
+      expect(review).toBeDisabled();
+
+      await userEvent.click(none);
+      await userEvent.click(review);
+      // The removed dish is named by the alert only; the person removes nothing they can see.
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByRole('listitem')).toHaveTextContent(
+        /^Thứ Ba 29\/12Không đặt cơm$/,
+      );
+      state.dates = { '2026-12-28': [day('2026-12-29'), other] };
+      await userEvent.click(within(dialog).getByRole('button', { name: /Xác nhận/ }));
+      await screen.findByText('Đã lưu 1 ngày');
+      const put = fetch.mock.calls.find(([, init]) => init?.method === 'PUT');
+      expect(JSON.parse(String(put![1]!.body)).days).toEqual([{ date: '2026-12-29', lines: [] }]);
+      await userEvent.click(screen.getByRole('button', { name: 'Xong' }));
+      expect(screen.getByRole('status')).toHaveTextContent('Thứ Tư 30/12');
+      expect(screen.getByRole('status')).not.toHaveTextContent('Thứ Ba 29/12');
+    });
+
+    it('choosing a dish after "Không đặt cơm" and taking it off leaves the meal waiting', async () => {
+      stubWeeks({ '2026-12-28': [pending] });
+      show();
+      await userEvent.click(await screen.findByRole('button', { name: 'Không đặt cơm ngày này' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Chọn 1 suất [Mặn] Cơm gà' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Bớt 1 suất [Mặn] Cơm gà' }));
+      expect(screen.getByText('Đã lưu hết')).toBeVisible();
+    });
+
+    it('today does not say "no meal" while a meal waits for a new choice', () => {
+      const view = {
+        ...todayView,
+        day: { ...day('2026-12-24'), needsReselect: REMOVED },
+      } as MyDayRegistrationView;
+      render(<TodayCard view={view} loading={false} />);
+      const today = screen.getByRole('region', { name: 'Hôm nay' });
+      expect(today).toHaveTextContent('Cần chọn lại');
+      expect(today).not.toHaveTextContent('Hôm nay bạn không đặt cơm');
+    });
+
     it('is not shown for a locked day', async () => {
       stubWeeks({ '2026-12-28': [{ ...pending, window: 'LOCKED' }, day('2026-12-30')] });
       show();

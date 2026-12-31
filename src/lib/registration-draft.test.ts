@@ -141,6 +141,21 @@ describe('review and rebase (CR 2026-12-25)', () => {
     expect(clearDay({ '2026-12-29': { a: 2, b: 1 } }, one)['2026-12-29']).toEqual({ a: 0, b: 0 });
   });
 
+  it('BR-14: "Không đặt cơm" gives up a waiting meal, only on the day where it was pressed', async () => {
+    const { dayChange } = await import('./registration-draft');
+    const waiting = (date: string, window?: MyDayView['window']): MyDayView => ({
+      ...day(date, [['a', 'MAN', 0]], window),
+      needsReselect: [{ displayName: 'x', quantity: 1 }],
+    });
+    const days = [waiting('2026-12-28', 'LOCKED'), waiting('2026-12-29'), waiting('2026-12-30')];
+    const draft = draftFromDays(days);
+    expect(changedDates(days, draft)).toEqual([]);
+    expect(saveBody('2026-12-28', days, draft, ['2026-12-28', '2026-12-29']).days).toEqual([
+      { date: '2026-12-29', lines: [] },
+    ]);
+    expect(dayChange(days[1]!, draft)).toBeNull();
+  });
+
   it('after 409 DAY_LOCKED keeps the edits of open days and shows what is stored on locked ones', async () => {
     const { rebaseDraft } = await import('./registration-draft');
     const locked = day('2026-12-28', [['a', 'MAN', 1]], 'LOCKED');

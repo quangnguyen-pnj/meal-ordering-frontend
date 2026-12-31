@@ -131,6 +131,8 @@ export function TodayCard({
               );
             })}
           </ul>
+        ) : day.day.needsReselect.length > 0 ? (
+          <p className="font-medium">{t('meals.status.reselect')}</p>
         ) : cancelledMeals(day.day).length === 0 ? (
           <p className="font-medium">{t('meals.todayNone')}</p>
         ) : null}

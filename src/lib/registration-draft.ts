@@ -24,19 +24,36 @@ export function dayTotal(draft: Draft, date: string): number {
   return total(draft[date]);
 }
 
-/** Editable days whose draft differs from what is stored. */
-export function changedDates(days: readonly MyDayView[], draft: Draft): string[] {
+/**
+ * Editable days whose draft differs from what is stored. `noMeal` lists the days where "Không đặt
+ * cơm" was pressed: on a day whose only meals wait for a new choice (BR-14) the quantities are 0
+ * before and after, so only the press tells that the person gives those meals up.
+ */
+export function changedDates(
+  days: readonly MyDayView[],
+  draft: Draft,
+  noMeal: readonly string[] = [],
+): string[] {
   return days
     .filter(isEditable)
-    .filter((d) => d.items.some((i) => (draft[d.date]?.[i.menuItemId] ?? 0) !== i.quantity))
+    .filter(
+      (d) =>
+        d.items.some((i) => (draft[d.date]?.[i.menuItemId] ?? 0) !== i.quantity) ||
+        (d.needsReselect.length > 0 && noMeal.includes(d.date)),
+    )
     .map((d) => d.date);
 }
 
 /** The body of PUT /registrations/me/week: only the changed, editable days (BR-22, BR-23). */
-export function saveBody(weekStart: string, days: readonly MyDayView[], draft: Draft): MyWeekSave {
+export function saveBody(
+  weekStart: string,
+  days: readonly MyDayView[],
+  draft: Draft,
+  noMeal: readonly string[] = [],
+): MyWeekSave {
   return {
     weekStart,
-    days: changedDates(days, draft).map((date) => ({ date, lines: linesOf(draft[date]) })),
+    days: changedDates(days, draft, noMeal).map((date) => ({ date, lines: linesOf(draft[date]) })),
   };
 }
 
@@ -98,11 +115,15 @@ export function forecastGrid(days: readonly MyDayView[]): ForecastGrid {
 
 export type DayChange = 'NEW' | 'CHANGED' | 'REMOVED';
 
-/** How a changed day differs from what is stored, for the review before saving (CR 2026-12-25). */
-export function dayChange(day: MyDayView, draft: Draft): DayChange {
+/**
+ * How a changed day differs from what is stored, for the review before saving (CR 2026-12-25).
+ * Null when only meals of a dish already off the menu are given up (BR-14): the person removes
+ * nothing they can still see.
+ */
+export function dayChange(day: MyDayView, draft: Draft): DayChange | null {
   const stored = day.items.reduce((s, i) => s + i.quantity, 0);
   const next = dayTotal(draft, day.date);
-  if (stored === 0) return 'NEW';
+  if (stored === 0) return next === 0 ? null : 'NEW';
   if (next === 0) return 'REMOVED';
   return 'CHANGED';
 }

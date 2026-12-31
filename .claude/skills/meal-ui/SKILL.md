@@ -91,6 +91,7 @@ Ask for the same thing in one place only.
 - **Fewest steps.** Merge steps that answer the same question: choosing a dish already chooses the day.
 - **The screen never moves by itself** after a choice. Auto-advancing to the next day was rejected: the person may still want another dish or portion.
 - **Do not assume limits the rules do not have.** Several dishes and portions a day are valid (BR-20), so no radio-button behaviour.
+- **Never show a choice the person did not make.** While a meal waits for a new choice, "Không đặt cơm" is not marked as chosen, although the day has 0 portions. The review does not say "Bỏ" for a dish the caterer already took off.
 - **A repeated tap must not lose work.** Tapping a chosen tile does nothing; removing is its own control (−).
 - **Several edits, one save:** draft state, then a sticky bar with the unsaved count, "Hoàn tác" and one primary button. On employee screens that button opens a review of only what changed (Mới / Đổi / Bỏ), then one confirm.
 - **While saving:** disable the button and change its label to "Đang lưu…". If part of a save is refused, keep the other edits.

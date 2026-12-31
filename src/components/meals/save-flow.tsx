@@ -100,14 +100,16 @@ export function ReviewDialog({
             <li key={day.date} className="flex flex-col gap-2 rounded-lg bg-muted/60 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">{dayLabel(day.date)}</span>
-                <span
-                  className={cn(
-                    'rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                    CHANGE_STYLE[change],
-                  )}
-                >
-                  {t(`meals.change.${change}`)}
-                </span>
+                {change ? (
+                  <span
+                    className={cn(
+                      'rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                      CHANGE_STYLE[change],
+                    )}
+                  >
+                    {t(`meals.change.${change}`)}
+                  </span>
+                ) : null}
               </div>
               <MealLines day={day} quantities={draft[day.date] ?? {}} />
             </li>
