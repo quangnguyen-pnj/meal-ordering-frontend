@@ -20,6 +20,7 @@ Docs: `docs/` exists in both repositories; **the canonical copy is in meal-order
 12. Never commit secrets; `.env.example` lists every variable.
 13. The API is Java (meal-ordering-backend; the NestJS API was removed in J3). The web's API types come from the API: `openapi/openapi.json` is a copy of the backend's `openapi.json`, which stays its source of truth. After the backend changes a request or response (`pnpm openapi` there), copy its `openapi.json` to `openapi/openapi.json`, run `pnpm api:types` and commit both files (tests fail while `src/lib/openapi.d.ts` is stale). Never edit either file by hand.
 14. Security is part of every change: before closing a phase or change request, go through `docs/security.md` for what you touched (no PIN or secret in a URL, a response, a log or the audit; HTTPS in production; scope checks on ids). Add every new finding to that file with the test that guards it.
+15. Before designing, restyling, reviewing or building any screen or component, read `.claude/skills/meal-ui/SKILL.md` and follow it. When the product owner corrects a design, update that file in the same change.
 
 ## Commands
 
