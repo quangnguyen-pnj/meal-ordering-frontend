@@ -102,11 +102,18 @@ export function MealsScreen() {
   const today = dayQuery.data?.date ?? null;
 
   const [draft, setDraft] = useState<Draft>({});
+  // Days where "Không đặt cơm" was pressed and no dish chosen since (see changedDates).
+  const [noMeal, setNoMeal] = useState<readonly string[]>([]);
   // Set before refetching after 409 DAY_LOCKED: the open days keep the person's choices.
-  const keepEdits = useRef<{ draft: Draft; changed: string[] } | null>(null);
+  const keepEdits = useRef<{
+    draft: Draft;
+    changed: string[];
+    noMeal: readonly string[];
+  } | null>(null);
   useEffect(() => {
     const keep = keepEdits.current;
     keepEdits.current = null;
+    setNoMeal(keep?.noMeal ?? []);
     if (!published) setDraft({});
     else
       setDraft(
@@ -117,7 +124,7 @@ export function MealsScreen() {
   }, [published]);
 
   const days = useMemo(() => published?.days ?? [], [published]);
-  const changed = changedDates(days, draft);
+  const changed = changedDates(days, draft, noMeal);
   useReportUnsaved(changed.length > 0);
 
   // BR-14: a notice of a replaced or removed dish means the weeks loaded here may be old. Reload
@@ -160,7 +167,7 @@ export function MealsScreen() {
     mutationFn: () =>
       api.put<SaveRegistrationResult<MyRegistrationWeekView>>(
         WEEK,
-        saveBody(published!.weekStart, days, draft),
+        saveBody(published!.weekStart, days, draft, noMeal),
       ),
     onSuccess: (res) => {
       qc.setQueryData([WEEK, weekStart], res.view);
@@ -171,7 +178,7 @@ export function MealsScreen() {
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'DAY_LOCKED') {
-        keepEdits.current = { draft, changed };
+        keepEdits.current = { draft, changed, noMeal };
         void qc.invalidateQueries({ queryKey: [WEEK, weekStart] });
       }
     },
@@ -256,7 +263,7 @@ export function MealsScreen() {
               {t('meals.registerTitle')}
             </h2>
 
-            <p className="flex flex-col lg:flex-row flex-wrap lg:items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <div className="flex flex-col lg:flex-row flex-wrap lg:items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               {shownWeek ? (
                 <span className="font-medium tabular-nums text-foreground">
                   {formatWeekRange(shownWeek)}
@@ -286,7 +293,7 @@ export function MealsScreen() {
                   </Button>
                 ) : null}
               </p>
-            </p>
+            </div>
           </div>
 
           {weeks.length > 0 ? (
@@ -349,8 +356,15 @@ export function MealsScreen() {
               ref={panel}
               day={day}
               quantities={draft[day.date] ?? {}}
-              onQuantity={(itemId, q) => setDraft((d) => setQuantity(d, day.date, itemId, q))}
-              onClear={() => setDraft((d) => clearDay(d, day))}
+              changed={changed.includes(day.date)}
+              onQuantity={(itemId, q) => {
+                setDraft((d) => setQuantity(d, day.date, itemId, q));
+                setNoMeal((dates) => dates.filter((date) => date !== day.date));
+              }}
+              onClear={() => {
+                setDraft((d) => clearDay(d, day));
+                setNoMeal((dates) => [...dates.filter((date) => date !== day.date), day.date]);
+              }}
             />
           </>
         ) : null}
@@ -374,7 +388,13 @@ export function MealsScreen() {
 
           <div className="flex flex-1 justify-end gap-2 sm:flex-none">
             {changed.length > 0 ? (
-              <Button variant="outline" onClick={() => setDraft(draftFromDays(days))}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDraft(draftFromDays(days));
+                  setNoMeal([]);
+                }}
+              >
                 <Undo2 className="h-4 w-4" aria-hidden />
                 {t('meals.undo')}
               </Button>
@@ -422,17 +442,22 @@ function DayPanel({
   ref,
   day,
   quantities,
+  changed,
   onQuantity,
   onClear,
 }: {
   ref: React.Ref<HTMLDivElement>;
   day: MyDayView;
   quantities: Record<string, number>;
+  /** The day has unsaved choices. */
+  changed: boolean;
   onQuantity: (menuItemId: string, quantity: number) => void;
   onClear: () => void;
 }) {
   const locked = !isEditable(day);
   const total = dayTotal({ [day.date]: quantities }, day.date);
+  // BR-14: while a meal waits for a new choice, "no meal" is not chosen until the person says so.
+  const noMeal = total === 0 && (day.needsReselect.length === 0 || changed);
   return (
     <div
       ref={ref}
@@ -478,7 +503,7 @@ function DayPanel({
         ))}
         {/* A meal cancelled at the lock (BR-14) was not the person's choice of "no meal". */}
         {cancelledMeals(day).length === 0 ? (
-          <NoMealTile active={total === 0} locked={locked} onClear={onClear} />
+          <NoMealTile active={noMeal} locked={locked} onClear={onClear} />
         ) : null}
       </div>
 
