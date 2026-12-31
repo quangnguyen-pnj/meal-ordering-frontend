@@ -4,7 +4,7 @@ import {
   canRestoreDay,
   createMenuBuilderStore,
   draftGaps,
-  removedAndAdded,
+  lastOfTypeRemoved,
 } from './menu-builder-store';
 
 const MAN = { id: 'dt_MAN', name: 'Mặn', color: '#b91c1c' };
@@ -67,24 +67,25 @@ describe('menu builder store', () => {
     expect(store.getState().days[0]!.items[0]).toEqual({ id: 'i1', dishId: 'suon' });
   });
 
-  it('BR-14: dishes taken off with others added are found; replacing or only one of them is not', () => {
+  it('BR-14: only a day that loses its last dish of a type leaves meals to choose again', () => {
     const store = createMenuBuilderStore();
     const s = store.getState;
-    const mixed = () => removedAndAdded(s().saved, s().days);
+    const typeOf = (id: string) => (id === 'chay' ? 'CHAY' : 'MAN');
+    const stranded = () => lastOfTypeRemoved(s().saved, s().days, typeOf);
     s().load(view);
+    s().removeItem('2027-03-01', 0);
+    expect(stranded()).toEqual([]);
     s().replaceItem('2027-03-01', 0, 'suon');
-    expect(mixed()).toEqual([]);
-    s().addDish('2027-03-01', 'chay');
-    expect(mixed()).toEqual([]);
-    s().removeItem('2027-03-01', 1);
-    expect(mixed()).toEqual([{ date: '2027-03-01', removed: ['thit'], added: ['chay'] }]);
+    expect(stranded()).toEqual([]);
+    // Another type in its place does not take the meals.
+    s().replaceItem('2027-03-01', 0, 'chay');
+    expect(stranded()).toEqual([{ date: '2027-03-01', dishIds: ['ca', 'thit'] }]);
+    s().addDish('2027-03-01', 'ga');
+    expect(stranded()).toEqual([]);
 
     s().restoreDay('2027-03-01');
-    expect(mixed()).toEqual([]);
     expect(s().days).toEqual(s().saved);
     expect(s().dirty).toBe(false);
-    s().removeItem('2027-03-01', 0);
-    expect(mixed()).toEqual([]);
   });
 
   it('BR-14: a dish taken off and put back stays the same item', () => {

@@ -286,18 +286,16 @@ export const vi = {
     published: 'Đã công bố thực đơn.',
     unsaved: 'Có thay đổi chưa lưu.',
     publishedEditHint:
-      'Thực đơn đã công bố: đổi món sẽ chuyển suất đã đăng ký sang món mới; bỏ món sẽ yêu cầu nhân viên chọn lại. Nhân viên được báo trong ứng dụng.',
+      'Thực đơn đã công bố: khi đổi hoặc bỏ món, suất đã đặt tự chuyển sang món cùng loại. Hết món cùng loại thì nhân viên phải chọn lại. Nhân viên được báo trong ứng dụng.',
     effects:
-      'Đã lưu. {moved} suất được chuyển sang món mới, {flagged} suất cần chọn lại, {notified} nhân viên được thông báo.',
+      'Đã lưu. {moved} suất được chuyển sang món khác, {flagged} suất cần chọn lại, {notified} nhân viên được thông báo.',
     reasonPlaceholder: 'Ví dụ: Nhà cung cấp đổi món',
-    // BR-14: dishes removed and others added on the same published day.
-    mixedEdit: {
-      title: 'Người đã đặt món bị bỏ phải chọn lại',
+    // BR-14: a published day loses its last dish of a type, so its meals cannot move.
+    lastOfType: {
+      title: 'Không còn món cùng loại',
       effect:
-        'Suất của các món bị bỏ không tự chuyển sang món mới. Ai không chọn lại trước giờ khóa sẽ mất suất.',
-      removed: 'Bỏ',
-      added: 'Thêm',
-      instead: 'Muốn suất tự chuyển? Hoàn tác, rồi đổi ngay trên món cũ.',
+        'Người đã đặt các món này phải tự chọn lại. Ai không chọn trước giờ khóa sẽ mất suất.',
+      instead: 'Thêm một món cùng loại thì suất tự chuyển sang món đó.',
       save: 'Vẫn lưu',
       back: 'Quay lại',
     },

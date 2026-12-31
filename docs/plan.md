@@ -113,7 +113,7 @@ The top row runs once per served week; the bottom row repeats on every serving d
 - **BR-11** The HC admin drags main dishes and desserts onto each day of the week and saves. Desserts belong to the day and are display-only.
 - **BR-12** A meal's display name is "\[Type\] \[Dish name\]", e.g. "Mặn Cá kho tộ".
 - **BR-13** The usual mix is 1 Vegetarian + 1 Porridge + 2–3 Savory. A different mix only warns; it never blocks publishing.
-- **BR-14** Editing a published menu (usually because the caterer changes a dish): replacing a dish moves its registrations to the replacement and shows employees an in-app notice; removing a dish sets its registrations to "Needs reselection", and they are cancelled if still unselected at the lock.
+- **BR-14** Editing a published menu (usually because the caterer changes a dish): a meal is kept whenever the day still has a dish of the same type (CR 2026-12-31). Replacing a dish by one of the same type moves its registrations to the replacement. When a dish is removed, or replaced by one of another type, each employee's meal moves to a dish of the same type, first one they have not ordered yet. Employees see which dish changed. Only when no dish of that type is left are the registrations set to "Needs reselection"; a dish of that type added later takes them, and they are cancelled if still unselected at the lock.
 - **BR-15** Menus are built per canteen and week. Employees see the menu of their meal unit's canteen (BR-63).
 
 ### 2.3 Registration
@@ -221,7 +221,7 @@ Four roles stack on one employee account: admins still order their own meals lik
 
 The UI is desktop-first for office staff, but dept-admin screens must work well on tablets from 768 px, because team tablet holders enter data for production workers. All UI copy is in Vietnamese; routes are in English.
 
-**Shared layout.** The navigation has a "Mine" group for everyone and an "Admin" group for users with an admin role. The bar at the top of every screen has one "Việc cần làm" button for HC admins (CR 2026-12-29) listing what is open: menu not published, attendance sync failed or cutoff held, day not finalized. A replaced dish (BR-14) is shown on its day in "Đặt cơm"; a removed dish is asked for under the title of that page.
+**Shared layout.** The navigation has a "Mine" group for everyone and an "Admin" group for users with an admin role. The bar at the top of every screen has one "Việc cần làm" button for HC admins (CR 2026-12-29) listing what is open: menu not published, attendance sync failed or cutoff held, day not finalized. A replaced dish (BR-14) is shown on its day in "Đặt cơm"; a removed dish with no other of its type is asked for under the title of that page.
 
 ### 4.1 Screens
 

@@ -120,25 +120,24 @@ export function canRestoreDay(saved: readonly DraftDay[], day: DraftDay): boolea
 }
 
 /**
- * BR-14: the days where saved dishes were taken off and other dishes added. It looks like a
- * replacement, but the API only moves meals to a dish put in place of another (same item id):
- * here everyone who ordered must choose again. The two are never paired by guessing.
+ * BR-14: the saved dishes that leave a day with no other dish of their type. The API moves the
+ * meals of any other removed dish to one of the same type, so only these make people choose again.
  */
-export function removedAndAdded(
+export function lastOfTypeRemoved(
   saved: readonly DraftDay[],
   days: readonly DraftDay[],
-): Array<{ date: string; removed: string[]; added: string[] }> {
+  typeIdOf: (dishId: string) => string | undefined,
+): Array<{ date: string; dishIds: string[] }> {
   return days
     .map((d) => {
-      const kept = new Set(d.items.map((i) => i.id));
+      const types = new Set(d.items.map((i) => typeIdOf(i.dishId)));
       const before = saved.find((x) => x.date === d.date)?.items ?? [];
       return {
         date: d.date,
-        removed: before.filter((i) => !kept.has(i.id)).map((i) => i.dishId),
-        added: d.items.filter((i) => i.id === undefined).map((i) => i.dishId),
+        dishIds: before.map((i) => i.dishId).filter((id) => !types.has(typeIdOf(id))),
       };
     })
-    .filter((d) => d.removed.length > 0 && d.added.length > 0);
+    .filter((d) => d.dishIds.length > 0);
 }
 
 /**

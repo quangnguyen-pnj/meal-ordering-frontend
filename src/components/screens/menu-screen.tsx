@@ -72,7 +72,7 @@ import {
   createMenuBuilderStore,
   canRestoreDay,
   draftGaps,
-  removedAndAdded,
+  lastOfTypeRemoved,
   type DraftDay,
   type MenuBuilderStore,
 } from '@/lib/menu-builder-store';
@@ -329,7 +329,9 @@ function WeekEditor({ canteenId, weekStart }: { canteenId: string; weekStart: st
   });
   const gaps = draftGaps(days);
   // BR-14: no meals exist before the menu is published.
-  const mixed = published ? removedAndAdded(saved, days) : [];
+  const stranded = published
+    ? lastOfTypeRemoved(saved, days, (id) => dishById.get(id)?.type.id)
+    : [];
 
   function onDragStart(event: DragStartEvent) {
     setDragging(String(event.active.id));
@@ -366,46 +368,37 @@ function WeekEditor({ canteenId, weekStart }: { canteenId: string; weekStart: st
 
   /** BR-14: taking dishes off and adding others does not move the meals, so ask first. */
   async function askSave() {
-    if (mixed.length > 0) {
-      const column = (label: string, ids: string[]) => (
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <ul className="mt-1 flex flex-col gap-1">
-            {ids.map((id) => {
-              const dish = dishById.get(id);
-              return (
-                <li key={id}>
-                  {dish ? <DishName type={dish.type} displayName={dish.displayName} /> : id}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      );
+    if (stranded.length > 0) {
       const ok = await confirm({
-        title: t('menu.mixedEdit.title'),
+        title: t('menu.lastOfType.title'),
         description: (
           <>
-            <span className="block">{t('menu.mixedEdit.effect')}</span>
+            <span className="block">{t('menu.lastOfType.effect')}</span>
             <ul className="mt-3 flex max-h-[45vh] flex-col gap-2 overflow-y-auto text-foreground">
-              {mixed.map((d) => (
+              {stranded.map((d) => (
                 <li key={d.date} className="rounded-lg bg-muted/60 p-3">
                   <p className="font-semibold">
                     {vi.weekdays[isoWeekdayOf(d.date) as keyof typeof vi.weekdays]}{' '}
                     {formatDayMonth(d.date)}
                   </p>
-                  <div className="mt-2 grid grid-cols-2 gap-4">
-                    {column(t('menu.mixedEdit.removed'), d.removed)}
-                    {column(t('menu.mixedEdit.added'), d.added)}
-                  </div>
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {d.dishIds.map((id) => {
+                      const dish = dishById.get(id);
+                      return (
+                        <li key={id}>
+                          {dish ? <DishName type={dish.type} displayName={dish.displayName} /> : id}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </li>
               ))}
             </ul>
-            <span className="mt-3 block">{t('menu.mixedEdit.instead')}</span>
+            <span className="mt-3 block">{t('menu.lastOfType.instead')}</span>
           </>
         ),
-        confirmLabel: t('menu.mixedEdit.save'),
-        cancelLabel: t('menu.mixedEdit.back'),
+        confirmLabel: t('menu.lastOfType.save'),
+        cancelLabel: t('menu.lastOfType.back'),
       });
       if (!ok) return;
     }
