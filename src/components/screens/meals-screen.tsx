@@ -256,36 +256,36 @@ export function MealsScreen() {
               {t('meals.registerTitle')}
             </h2>
 
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <p className="flex flex-col lg:flex-row flex-wrap lg:items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               {shownWeek ? (
                 <span className="font-medium tabular-nums text-foreground">
                   {formatWeekRange(shownWeek)}
                 </span>
               ) : null}
-            </p>
 
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              {deadline ? (
-                <span className="flex items-center gap-1.5">
-                  {published?.forecastTaken ? (
-                    <Lock className="h-4 w-4" aria-hidden />
-                  ) : (
-                    <Clock className="h-4 w-4" aria-hidden />
-                  )}
-                  {deadline}
-                </span>
-              ) : null}
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                {deadline ? (
+                  <span className="flex items-center gap-1.5">
+                    {published?.forecastTaken ? (
+                      <Lock className="h-4 w-4" aria-hidden />
+                    ) : (
+                      <Clock className="h-4 w-4" aria-hidden />
+                    )}
+                    {deadline}
+                  </span>
+                ) : null}
 
-              {published?.forecastTaken ? (
-                <Button
-                  variant="link"
-                  className="h-auto p-0 text-sm underline"
-                  onClick={() => setForecastOpen(true)}
-                >
-                  <ClipboardList className="h-4 w-4" aria-hidden />
-                  {t('meals.forecastLink')}
-                </Button>
-              ) : null}
+                {published?.forecastTaken ? (
+                  <Button
+                    variant="link"
+                    className="h-auto p-0 text-sm underline"
+                    onClick={() => setForecastOpen(true)}
+                  >
+                    <ClipboardList className="h-4 w-4" aria-hidden />
+                    {t('meals.forecastLink')}
+                  </Button>
+                ) : null}
+              </p>
             </p>
           </div>
 
